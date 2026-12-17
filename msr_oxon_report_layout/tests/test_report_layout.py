@@ -117,3 +117,10 @@ class TestReportLayout(TransactionCase):
         tree = self._html(invoice)
         self.assertFalse(tree.xpath("//*[@name='th_oxon_number' or @name='td_oxon_number']"))
         self.assertTrue(tree.xpath("//p[@name='payment_communication']"))
+
+    def test_print_logo_is_filled_when_missing(self):
+        company = self.env['res.company'].create({'name': 'Old', 'logo': _encode(self._logo(NAVY, WHITE))})
+        company.oxon_print_logo = False
+        company.flush_recordset()
+        company._oxon_fill_print_logo()
+        self.assertEqual(_decode(company.oxon_print_logo).size, (500, 100))

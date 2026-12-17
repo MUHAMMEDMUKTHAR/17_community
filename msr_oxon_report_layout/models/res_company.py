@@ -26,6 +26,10 @@ class ResCompany(models.Model):
             company.oxon_print_logo = self._oxon_printable_logo(
                 company.with_context(bin_size=False).partner_id.image_1920)
 
+    def _oxon_fill_print_logo(self):
+        """Make the print logo of the companies that have a logo but no print logo yet."""
+        self.filtered(lambda company: company.logo and not company.oxon_print_logo)._compute_oxon_print_logo()
+
     @api.model
     def _oxon_printable_logo(self, logo):
         """Return ``logo`` (base64) without its dark background, or as it is."""

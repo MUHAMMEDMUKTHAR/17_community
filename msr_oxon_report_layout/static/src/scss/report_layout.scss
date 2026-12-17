@@ -9,7 +9,17 @@ $oxon-sun: #fff3cf;
 $oxon-accent: #f5ab05;
 $oxon-green: #1d8a4e;
 $oxon-font: 'Lato', 'Noto Sans Malayalam', sans-serif;
-$oxon-display: 'Montserrat', 'Lato', 'Noto Sans Malayalam', sans-serif;
+$oxon-display: 'OXON Display', 'Montserrat', 'Lato', 'Noto Sans Malayalam', sans-serif;
+
+// Odoo only declares the regular weight of Montserrat, although it ships all of them
+@each $weight, $file in (600: 'SemiBold', 700: 'Bold', 800: 'ExtraBold') {
+    @font-face {
+        font-family: 'OXON Display';
+        src: url('/web/static/fonts/google/Montserrat/Montserrat-#{$file}.ttf') format('truetype');
+        font-weight: $weight;
+        font-style: normal;
+    }
+}
 
 .o_oxon_header {
     font-family: $oxon-font;

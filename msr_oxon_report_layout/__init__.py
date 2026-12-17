@@ -6,6 +6,7 @@ LAYOUT = 'msr_oxon_report_layout.external_layout_oxon'
 def post_init_hook(env):
     """Use the OXON layout for the main company as soon as the module is installed."""
     env.company.external_report_layout_id = env.ref(LAYOUT)
+    env['res.company'].search([])._oxon_fill_print_logo()
 
 
 def uninstall_hook(env):

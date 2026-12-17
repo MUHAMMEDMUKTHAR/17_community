@@ -1,6 +1,6 @@
 {
     'name': 'OXON Report Layout',
-    'version': '17.0.1.2.0',
+    'version': '17.0.1.2.1',
     'category': 'Accounting/Accounting',
     'summary': 'Branded, ink-saving A4 layout with a light watermark for invoices, quotations, orders and delivery slips',
     'description': """

@@ -6,7 +6,7 @@
     <template id="external_layout_oxon">
         <!-- The document layout wizard passes itself as the company -->
         <t t-set="oxon_company" t-value="company.company_id if company._name == 'base.document.layout' else company"/>
-        <t t-set="oxon_logo" t-value="oxon_company._oxon_printable_logo(company.logo) if company._name == 'base.document.layout' else oxon_company.oxon_print_logo"/>
+        <t t-set="oxon_logo" t-value="oxon_company._oxon_printable_logo(company.logo) if company._name == 'base.document.layout' else oxon_company.oxon_print_logo or oxon_company.logo"/>
         <t t-set="oxon_doc" t-value="oxon_company._oxon_document_info(o, is_pro_forma or proforma or env.context.get('proforma'))"/>
 
         <div t-attf-class="header o_oxon_header o_company_#{company.id}_layout" t-att-style="report_header_style">

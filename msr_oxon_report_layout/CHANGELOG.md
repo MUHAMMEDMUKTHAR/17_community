@@ -1,3 +1,11 @@
+## 17.0.1.2.1 - 2026-12-17
+### Fixed
+- The logo was missing on documents after upgrading from 17.0.1.0.0: the print logo of existing
+  companies is now made during the upgrade and the installation.
+- Titles and totals print in bold on servers where the Montserrat font is not installed.
+### Upgrade
+Upgrade the module. A migration script fills "Logo for Documents" where it is empty.
+
 ## 17.0.1.2.0 - 2026-12-17
 ### Changed
 - Pale watermark of the OXON mark, sun arcs in the corner, and header and footer rules with the
