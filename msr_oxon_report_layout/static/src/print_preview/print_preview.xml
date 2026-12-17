@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<templates xml:space="preserve">
+    <t t-name="msr_oxon_report_layout.PrintPreview">
+        <Dialog title="props.name" size="'xl'" contentClass="'o_oxon_print_preview'">
+            <div t-if="state.error" class="alert alert-danger mb-0" role="alert">
+                <t t-esc="state.error"/>
+                <button type="button" class="btn btn-link" t-on-click="load">Try again</button>
+            </div>
+            <div t-elif="!state.source" class="o_oxon_print_wait" role="status">
+                <i class="fa fa-circle-o-notch fa-spin" aria-hidden="true"/> Preparing the document…
+            </div>
+            <iframe t-else="" t-ref="frame" t-att-src="state.source" t-att-title="props.name" t-on-load="onFrameLoad"/>
+            <t t-set-slot="footer">
+                <button type="button" class="btn btn-primary" t-on-click="print" t-att-disabled="!state.source"><i class="fa fa-print" aria-hidden="true"/> Print</button>
+                <button type="button" class="btn btn-secondary" t-on-click="props.close">Close</button>
+            </t>
+        </Dialog>
+    </t>
+</templates>

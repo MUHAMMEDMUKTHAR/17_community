@@ -1,6 +1,6 @@
 {
     'name': 'OXON Report Layout',
-    'version': '17.0.1.2.1',
+    'version': '17.0.1.5.0',
     'category': 'Accounting/Accounting',
     'summary': 'Branded, ink-saving A4 layout with a light watermark for invoices, quotations, orders and delivery slips',
     'description': """
@@ -18,11 +18,15 @@ into a version for white paper.
     'depends': ['l10n_in', 'sale_stock', 'purchase_stock'],
     'data': [
         'views/res_company_views.xml',
+        'views/print_button_views.xml',
         'views/report_layout.xml',
         'views/report_documents.xml',
         'data/report_layout_data.xml',
     ],
     'assets': {
+        'web.assets_backend': [
+            'msr_oxon_report_layout/static/src/print_preview/*',
+        ],
         'web.report_assets_common': [
             'msr_oxon_report_layout/static/src/scss/report_layout.scss',
         ],

@@ -1,3 +1,26 @@
+## 17.0.1.5.0 - 2026-12-17
+### Added
+- Confirmed customer invoices and credit notes: "Print Invoice" and "Print Credit Note".
+- Deliveries that are ready or done: "Print Delivery Note".
+### Affected behaviour
+- On deliveries the two "Print" buttons of Odoo are hidden. The picking list is still in the menu
+  of the form. Receipts and internal transfers are unchanged.
+### Upgrade
+Upgrade the module. No data migration.
+
+## 17.0.1.4.0 - 2026-12-17
+### Changed
+- "Print Quotation" and "Print Order" show the document on screen and open the print window,
+  instead of downloading a file. On a phone the document opens in a new tab.
+### Upgrade
+Upgrade the module. No data migration.
+
+## 17.0.1.3.0 - 2026-12-17
+### Added
+- Sales order form: "Print Quotation" button while it is a quotation, "Print Order" once confirmed.
+### Upgrade
+Upgrade the module. No data migration.
+
 ## 17.0.1.2.1 - 2026-12-17
 ### Fixed
 - The logo was missing on documents after upgrading from 17.0.1.0.0: the print logo of existing
