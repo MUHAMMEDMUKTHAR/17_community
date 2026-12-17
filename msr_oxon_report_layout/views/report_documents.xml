@@ -12,12 +12,27 @@
         <xpath expr="//td[@name='td_taxes']" position="attributes">
             <attribute name="t-if">not oxon_hide_taxes</attribute>
         </xpath>
+        <!-- The reference is already printed under the title -->
+        <xpath expr="//p[@name='payment_communication']/.." position="attributes">
+            <attribute name="t-if">o.move_type in ('out_invoice', 'in_refund') and o.payment_reference and not (o.company_id._oxon_layout_active() and o.payment_reference == o.name)</attribute>
+        </xpath>
     </template>
 
     <!-- The HSN code stays on each line; the rate summary is printed once GST is charged -->
     <template id="l10n_in_report_invoice_document" inherit_id="l10n_in.l10n_in_report_invoice_document_inherit">
         <xpath expr="//t[@t-if='hsn_summary']" position="attributes">
             <attribute name="t-if">hsn_summary and (not o.company_id._oxon_layout_active() or hsn_summary['has_gst'] or hsn_summary['has_igst'])</attribute>
+        </xpath>
+        <!-- Serial number column -->
+        <xpath expr="//table[@name='invoice_line_table']/thead/tr/th[1]" position="before">
+            <th t-if="o.company_id._oxon_layout_active()" name="th_oxon_number" class="o_oxon_number">No.</th>
+        </xpath>
+        <xpath expr="//t[@t-set='current_total']" position="after">
+            <t t-set="oxon_number" t-value="0"/>
+        </xpath>
+        <xpath expr="//t[@name='account_invoice_line_accountable']/td[1]" position="before">
+            <t t-set="oxon_number" t-value="oxon_number + 1"/>
+            <td t-if="o.company_id._oxon_layout_active()" name="td_oxon_number" class="o_oxon_number"><span t-out="oxon_number"/></td>
         </xpath>
     </template>
 

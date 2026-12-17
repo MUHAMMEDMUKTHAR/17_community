@@ -1,18 +1,19 @@
 <?xml version="1.0" encoding="utf-8"?>
 <odoo>
 
-    <!-- Header, customer block, footer. The page background is added to the PDF in
+    <!-- Header, customer block, footer. The watermark and the rules are added to the PDF in
          ir_actions_report.py, because wkhtmltopdf cannot draw behind the margins. -->
     <template id="external_layout_oxon">
         <!-- The document layout wizard passes itself as the company -->
         <t t-set="oxon_company" t-value="company.company_id if company._name == 'base.document.layout' else company"/>
+        <t t-set="oxon_logo" t-value="oxon_company._oxon_printable_logo(company.logo) if company._name == 'base.document.layout' else oxon_company.oxon_print_logo"/>
         <t t-set="oxon_doc" t-value="oxon_company._oxon_document_info(o, is_pro_forma or proforma or env.context.get('proforma'))"/>
 
         <div t-attf-class="header o_oxon_header o_company_#{company.id}_layout" t-att-style="report_header_style">
             <table class="o_oxon_header_table">
                 <tr>
                     <td class="o_oxon_logo">
-                        <img t-if="company.logo" t-att-src="image_data_uri(company.logo)" alt="Logo"/>
+                        <img t-if="oxon_logo" t-att-src="image_data_uri(oxon_logo)" alt="Logo"/>
                         <div t-if="not is_html_empty(company.report_header)" class="o_oxon_tagline" t-field="company.report_header"/>
                     </td>
                     <td class="o_oxon_company">
@@ -56,6 +57,7 @@
 
             <t t-out="0"/>
 
+            <div t-if="oxon_doc.get('paid')" class="o_oxon_paid"><span>PAID</span></div>
             <div t-if="oxon_doc.get('sign')" class="o_oxon_sign">
                 <div>For <strong t-field="oxon_company.name"/></div>
                 <div class="o_oxon_sign_line">Authorised Signatory</div>
@@ -69,6 +71,7 @@
                         <t t-if="not is_html_empty(company.report_footer)"><span t-field="company.report_footer"/></t>
                         <t t-else="" t-out="'  |  '.join(p for p in [oxon_company.phone, oxon_company.mobile, oxon_company.email, oxon_company.website and oxon_company.website.replace('https://', '').replace('http://', '')] if p)"/>
                     </td>
+                    <td class="o_oxon_thanks"><t t-if="oxon_doc.get('thanks')">Thank you for your business</t></td>
                     <td class="o_oxon_page">
                         <t t-if="report_type == 'pdf'">Page <span class="page"/> of <span class="topage"/></t>
                     </td>

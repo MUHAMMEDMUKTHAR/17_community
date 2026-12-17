@@ -7,11 +7,11 @@ from odoo.tools.pdf import PdfFileReader, PdfFileWriter
 BACKGROUND = 'msr_oxon_report_layout/static/src/pdf/background_a4.pdf'
 # Marker class that the OXON layout puts on its header
 MARKER = 'o_oxon_header'
-# Room kept for the header and footer drawn on the background, in millimetres
+# Room for the header and footer rules drawn on the background, in millimetres
 MARGINS = {
-    'data-report-margin-top': 50,
-    'data-report-margin-bottom': 25,
-    'data-report-header-spacing': 43,
+    'data-report-margin-top': 44,
+    'data-report-margin-bottom': 22,
+    'data-report-header-spacing': 38,
 }
 
 
@@ -30,7 +30,7 @@ class IrActionsReport(models.Model):
         return self._oxon_add_background(pdf) if oxon else pdf
 
     def _oxon_add_background(self, pdf):
-        """Draw the A4 background under every page of ``pdf``."""
+        """Draw the A4 background (watermark and rules) under every page of ``pdf``."""
         writer = PdfFileWriter()
         with file_open(BACKGROUND, 'rb') as background_file:
             background = PdfFileReader(io.BytesIO(background_file.read())).getPage(0)

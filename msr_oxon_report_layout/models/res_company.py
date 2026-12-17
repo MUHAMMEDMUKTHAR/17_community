@@ -1,10 +1,42 @@
-from odoo import _, models
+import base64
+import logging
+
+from odoo import _, api, fields, models
+
+from .print_logo import make_print_logo
+
+_logger = logging.getLogger(__name__)
 
 LAYOUT = 'msr_oxon_report_layout.external_layout_oxon'
 
 
 class ResCompany(models.Model):
     _inherit = 'res.company'
+
+    oxon_print_logo = fields.Binary(
+        string='Logo for Documents', attachment=True,
+        compute='_compute_oxon_print_logo', store=True, readonly=False,
+        help="Logo printed on invoices and other documents. It is made from the company logo: "
+             "a dark background is removed to save ink. You can also upload your own.",
+    )
+
+    @api.depends('partner_id.image_1920')
+    def _compute_oxon_print_logo(self):
+        for company in self:
+            company.oxon_print_logo = self._oxon_printable_logo(
+                company.with_context(bin_size=False).partner_id.image_1920)
+
+    @api.model
+    def _oxon_printable_logo(self, logo):
+        """Return ``logo`` (base64) without its dark background, or as it is."""
+        if not logo:
+            return False
+        try:
+            printable = make_print_logo(base64.b64decode(logo))
+        except Exception:  # an unreadable image must never block saving the company or printing
+            _logger.warning("The logo could not be prepared for printing", exc_info=True)
+            printable = None
+        return base64.b64encode(printable) if printable else logo
 
     def _oxon_layout_active(self):
         """Tell whether this company prints its documents with the OXON layout."""
@@ -15,8 +47,8 @@ class ResCompany(models.Model):
         """Title, number and party label to print for ``doc``.
 
         :param doc: the printed record, or anything else (then nothing is returned)
-        :return: dict with ``title``, ``number``, ``party`` and ``sign``, or an
-            empty dict when the record has no title of its own in this layout
+        :return: dict with ``title``, ``number``, ``party``, ``sign``, ``thanks`` and
+            ``paid``, or an empty dict when the record has no title of its own in this layout
         """
         name = getattr(doc, '_name', None)
         if name == 'account.move':
@@ -28,7 +60,7 @@ class ResCompany(models.Model):
                 title = _('Quotation')
             else:
                 title = _('Sales Order')
-            return {'title': title, 'number': doc.name, 'party': _('Customer'), 'sign': True}
+            return {'title': title, 'number': doc.name, 'party': _('Customer'), 'sign': True, 'thanks': True}
         if name == 'purchase.order':
             if doc.state == 'cancel':
                 title = _('Cancelled Order')
@@ -67,4 +99,7 @@ class ResCompany(models.Model):
             'number': move.name if move.name != '/' else False,
             'party': _('Bill To') if sale else _('Supplier'),
             'sign': sale,
+            'thanks': sale and move.move_type != 'out_refund',
+            'paid': move.move_type in ('out_invoice', 'out_receipt') and move.state == 'posted'
+                    and move.payment_state in ('paid', 'in_payment') and not proforma,
         }

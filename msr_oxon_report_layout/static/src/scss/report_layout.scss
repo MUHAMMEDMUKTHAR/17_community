@@ -1,119 +1,146 @@
-// OXON document layout. Plain CSS only: wkhtmltopdf has no flexbox, grid or variables.
-$oxon-navy: #12233f;
-$oxon-yellow: #f9cb1c;
-$oxon-red: #d9141c;
-$oxon-line: #eadfae;
-$oxon-font: 'Montserrat', 'Noto Sans Malayalam', 'Noto Sans Malayalam', sans-serif;
+// OXON document layout: white paper, thin rules and pale tints only, to save ink.
+// Plain CSS only: wkhtmltopdf has no flexbox, grid or variables.
+$oxon-ink: #0b1f4b;
+$oxon-text: #2b3443;
+$oxon-muted: #5d6778;
+$oxon-line: #dde2ea;
+$oxon-tint: #eef2f9;
+$oxon-sun: #fff3cf;
+$oxon-accent: #f5ab05;
+$oxon-green: #1d8a4e;
+$oxon-font: 'Lato', 'Noto Sans Malayalam', sans-serif;
+$oxon-display: 'Montserrat', 'Lato', 'Noto Sans Malayalam', sans-serif;
 
 .o_oxon_header {
     font-family: $oxon-font;
 
     .o_oxon_header_table { width: 100%; border-collapse: collapse; }
-    table, thead, tbody, tr, td { border: 0 none transparent !important; outline: 0 none !important; box-shadow: none !important; }
-    td { height: 132px; vertical-align: middle; padding: 0; }
+    table, thead, tbody, tr, td { border: 0 none transparent !important; box-shadow: none !important; }
+    td { height: 112px; vertical-align: middle; padding: 0; }
     .o_oxon_logo {
-        width: 54%;
-        padding: 0 0 0 8px;
-        img { max-height: 70px; max-width: 250px; border-radius: 5px; }
+        width: 55%;
+        img { max-height: 84px; max-width: 320px; }
     }
-    .o_oxon_tagline { margin-top: 6px; font-size: 11px; font-weight: 600; color: $oxon-navy; }
-    .o_oxon_company { color: #ffffff; font-size: 13px; line-height: 1.55; padding: 0 8px; }
-    .o_oxon_company_name { font-size: 28px; font-weight: 800; line-height: 1.15; color: $oxon-yellow; margin-bottom: 4px; }
-    .o_oxon_vat { font-weight: 700; }
+    .o_oxon_tagline { margin-top: 5px; font-size: 11px; color: $oxon-muted; }
+    .o_oxon_company { text-align: right; color: $oxon-text; font-size: 13px; line-height: 17px; }
+    .o_oxon_company_name { font-family: $oxon-display; font-size: 18px; font-weight: 700; line-height: 24px; color: $oxon-ink; }
+    .o_oxon_vat { font-weight: 700; color: $oxon-ink; }
 }
 
 .o_report_layout_oxon {
     font-family: $oxon-font;
-    font-size: 13px;
-    color: #27334a;
+    font-size: 14px;
+    color: $oxon-text;
 
-    strong, b { font-weight: 700; color: $oxon-navy; }
+    strong, b { font-weight: 700; color: $oxon-ink; }
 
     // Customer block and document title
     .o_oxon_intro {
-        width: 100%; margin: 0 0 18px; border-collapse: separate; border-spacing: 0;
+        width: 100%; margin: 0 0 14px; border-collapse: separate; border-spacing: 0;
         td { vertical-align: top; }
     }
     .o_oxon_card {
-        width: 38%; padding: 0 18px 0 6px; line-height: 1.5;
+        width: 38%; padding: 0 18px 0 0; line-height: 1.5;
         address, p { margin: 0; }
-        address > div:first-child span[itemprop='name'],
-        span[itemprop='name'] { font-size: 16px; font-weight: 700; color: $oxon-navy; }
+        span[itemprop='name'] { font-family: $oxon-display; font-size: 17px; font-weight: 700; color: $oxon-ink; }
     }
-    .o_oxon_label { font-size: 12px; font-weight: 700; color: $oxon-red; margin-bottom: 3px; }
-    .o_oxon_title { text-align: right; padding-right: 6px; }
-    .o_oxon_title_text { white-space: nowrap; font-size: 34px; font-weight: 800; line-height: 1.1; color: $oxon-navy; }
+    .o_oxon_label { font-size: 12px; color: $oxon-muted; margin-bottom: 2px; }
+    .o_oxon_title { text-align: right; }
+    .o_oxon_title_text { white-space: nowrap; font-family: $oxon-display; font-size: 42px; font-weight: 800; line-height: 1.05; color: $oxon-ink; }
     // Two address blocks, or a long title: give the title a smaller size
-    .o_oxon_title_small { font-size: 24px; }
-    .o_oxon_title_number { display: inline-block; margin-top: 8px; padding: 5px 14px; font-size: 16px; font-weight: 700; color: $oxon-navy; background: $oxon-yellow; border-radius: 4px; }
+    .o_oxon_title_small { font-size: 25px; line-height: 1.2; }
+    .o_oxon_title_number { margin-top: 5px; font-family: $oxon-display; font-size: 16px; font-weight: 600; color: $oxon-muted; }
 
     &.o_oxon_titled .page > h2,
     &.o_oxon_titled .page > h1,
     &.o_oxon_titled .page > div > h2 { display: none; }
-    h2 { font-size: 26px; font-weight: 800; color: $oxon-navy; }
+    h2 { font-family: $oxon-display; font-size: 24px; font-weight: 700; color: $oxon-ink; }
 
     .mt-5 { margin-top: 0 !important; }
 
     // Dates and references
     #informations, .report-wrapping-flexbox {
-        margin: 0 0 16px !important; padding: 10px 12px 6px;
-        background: #ffffff; border-top: 2px solid $oxon-yellow;
-        strong { font-size: 11px; font-weight: 600; color: #68728a; }
-        p, span { font-weight: 600; color: $oxon-navy; }
+        margin: 0 0 14px !important; padding: 8px 10px 1px; border: 1px solid $oxon-line; border-radius: 8px;
+        strong { font-size: 12px; font-weight: 400; color: $oxon-muted; }
+        p, span { font-size: 15px; font-weight: 700; color: $oxon-ink; }
+        p { margin: 0; }
     }
 
     // Lines
     table.o_main_table, table[name^='stock_'], table[name='table_optional_products'], .page > table.table {
-        width: 100%; margin: 0 0 14px !important; background: #ffffff; border: 1px solid $oxon-line;
+        width: 100%; margin: 0 0 16px !important; border: 0 !important;
         > thead > tr > th, > thead > tr > td {
-            padding: 9px 10px; font-size: 12px; font-weight: 700; text-align: left; color: #ffffff !important; background: $oxon-navy !important; border: 0;
-            strong, span { color: #ffffff; }
+            padding: 8px 10px; font-family: $oxon-display; font-size: 12px; font-weight: 700; text-align: left; color: $oxon-ink !important;
+            background: $oxon-tint !important; border-width: 0 0 2px !important; border-style: none none solid !important; border-color: $oxon-ink !important;
+            strong, span { color: $oxon-ink; }
         }
-        > tbody > tr > td { padding: 6px 10px; border: 0; border-bottom: 1px solid #f1ead0; vertical-align: top; color: #27334a; background: transparent; }
-        > tbody > tr:nth-child(even) > td { background: #fffaea; }
-        > tbody > tr.o_line_section > td { background: #fdeeb2 !important; color: $oxon-navy; }
-        h6 { margin: 0; line-height: 1.2; font-size: 10px; font-weight: 500; color: #68728a; strong { margin-left: 0 !important; font-weight: 500; color: #68728a; } }
+        > tbody { border: 0 !important; }
+        > tbody > tr { border: 0 !important; background: transparent !important; }
+        > tbody > tr > td { padding: 6px 10px; border-width: 0 0 1px !important; border-style: none none solid !important; border-color: $oxon-line; vertical-align: top; color: $oxon-text; background: transparent !important; box-shadow: none !important; }
+        > tbody > tr.o_line_section > td { font-family: $oxon-display; color: $oxon-ink; font-weight: 700; }
+        > tbody > tr > td.o_price_total { font-weight: 700; color: $oxon-ink; }
+        .o_oxon_number { width: 44px; color: $oxon-muted; }
+        h6 { margin: 0; line-height: 1.2; font-size: 11px; font-weight: 400; color: $oxon-muted; strong { margin-left: 0 !important; font-weight: 400; color: $oxon-muted; } }
         tr { page-break-inside: avoid; }
     }
 
-    [name='h_optional_products'], h4 { margin: 18px 0 8px; font-size: 16px; font-weight: 700; color: $oxon-navy; }
+    [name='h_optional_products'], h4 { margin: 18px 0 8px; font-family: $oxon-display; font-size: 16px; font-weight: 700; color: $oxon-ink; }
 
     // Totals
     #total table {
-        width: 100%; background: #ffffff; border: 1px solid $oxon-line;
-        td { padding: 8px 12px; border: 0; vertical-align: middle; }
+        width: 100%; border: 0;
+        td { padding: 6px 10px; border: 0 !important; vertical-align: middle; background: transparent !important; box-shadow: none !important; }
         tr { border: 0 !important; }
-        tr.o_total td { background: $oxon-yellow; color: $oxon-navy; font-size: 17px; font-weight: 800; strong { font-weight: 800; } }
-        tr.fw-bold td { background: $oxon-navy; color: #ffffff; }
+        tr.o_total td {
+            padding: 10px 10px; background: $oxon-sun !important; border-bottom: 3px solid $oxon-accent !important;
+            font-family: $oxon-display; font-size: 19px; font-weight: 800; color: $oxon-ink;
+            strong, span { font-weight: 800; color: $oxon-ink; }
+        }
+        tr.fw-bold td { font-size: 15px; font-weight: 700; color: $oxon-ink; }
         .oe_payment_label { font-style: normal; }
     }
-    #right-elements .text-muted { color: #27334a !important; font-weight: 600; }
-    #right-elements p { margin: 10px 0 0; }
-    #payment_term { padding-left: 6px; p { margin-bottom: 4px; } }
+    #right-elements .text-muted { color: $oxon-text !important; }
+    #right-elements p { margin: 8px 10px 0 0; font-size: 12px; color: $oxon-muted; small { font-size: 12px; } }
+    #payment_term { p { margin-bottom: 4px; } }
+
+    // QR code for payment
+    #qrcode {
+        img { max-width: 120px; }
+        #qrcode_odoo_logo { display: none; }
+    }
 
     // Terms on quotations and orders: they sit beside the signature
-    [name='order_note'] { display: block; float: left; width: 58%; margin-top: 8px; font-size: 12px; text-align: left !important; p { margin: 0 0 3px; } }
+    [name='order_note'] { display: block; float: left; width: 58%; margin-top: 8px; font-size: 13px; text-align: left !important; p { margin: 0 0 3px; } }
 
     // HSN summary
     div[name='l10n_in_hsn_summary'] {
-        table { width: 52%; font-size: 11px; background: #ffffff; border: 1px solid $oxon-line; }
-        h3 { margin: 0; font-size: 13px; font-weight: 700; color: $oxon-navy; }
-        th, td { padding: 5px 8px; }
+        table { width: 52%; font-size: 12px; border: 1px solid $oxon-line; }
+        h3 { margin: 0; font-size: 13px; font-weight: 700; color: $oxon-ink; }
+        th, td { padding: 4px 8px; background: transparent !important; box-shadow: none !important; }
     }
 
     .o_oxon_sign {
-        clear: right; float: right; width: 230px; margin: 14px 6px 0 0; text-align: center; page-break-inside: avoid;
-        .o_oxon_sign_line { margin-top: 38px; padding-top: 5px; border-top: 1px solid $oxon-navy; font-weight: 600; color: $oxon-navy; }
+        clear: right; float: right; width: 230px; margin: 14px 0 0; text-align: center; page-break-inside: avoid;
+        .o_oxon_sign_line { margin-top: 40px; padding-top: 5px; border-top: 1px solid $oxon-ink; }
+    }
+    .o_oxon_paid {
+        float: left; margin: 34px 0 0 34px; page-break-inside: avoid;
+        span {
+            display: inline-block; padding: 4px 22px; border: 3px solid $oxon-green; border-radius: 8px;
+            font-family: $oxon-display; font-size: 34px; font-weight: 800; line-height: 1.2; color: $oxon-green;
+            -webkit-transform: rotate(-10deg); transform: rotate(-10deg);
+        }
     }
 }
 
 .o_oxon_footer {
-    padding-top: 58px;
-    font-family: $oxon-font; font-size: 11px; font-weight: 600; color: #ffffff;
+    padding-top: 14px;
+    font-family: $oxon-font; font-size: 12px; color: $oxon-muted;
     .o_oxon_footer_table { width: 100%; border-collapse: collapse; }
     table, tbody, tr, td { border: 0 none transparent !important; }
-    td { padding: 0 8px; vertical-align: middle; line-height: 14px; }
-    span { font-size: 11px; line-height: 14px; vertical-align: baseline; }
+    td { width: 33%; padding: 0; white-space: nowrap; vertical-align: top; line-height: 16px; }
+    span { font-size: 12px; line-height: 16px; vertical-align: baseline; }
     p { margin: 0; }
-    .o_oxon_page { text-align: right; white-space: nowrap; color: $oxon-yellow; }
+    .o_oxon_thanks { text-align: center; font-family: $oxon-display; font-weight: 600; color: $oxon-ink; }
+    .o_oxon_page { text-align: right; }
 }

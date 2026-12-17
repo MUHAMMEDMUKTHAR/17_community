@@ -1,3 +1,22 @@
+## 17.0.1.2.0 - 2026-12-17
+### Changed
+- Pale watermark of the OXON mark, sun arcs in the corner, and header and footer rules with the
+  slanted cut of the logo (vector PDF background, drawn under every page).
+- Larger title, framed dates, tinted table heading and highlighted total.
+- Invoice: serial number column; "PAID" mark once the invoice is fully paid; the payment
+  reference is not repeated when it equals the invoice number.
+- Footer: thank-you line on quotations, sales orders and invoices.
+### Upgrade
+Upgrade the module. No data migration.
+
+## 17.0.1.1.0 - 2026-12-17
+### Changed
+- New simple design: white paper, thin rules, no filled areas and no page background, to save ink.
+- A company logo on a dark block is turned into a version for white paper. The result is the
+  "Logo for Documents" field on the company form, where another logo can be uploaded.
+### Upgrade
+Upgrade the module. No data migration.
+
 ## 17.0.1.0.0 - 2026-12-16
 ### Changed
 - New "OXON" document layout: branded header and footer, full-page A4 background.
