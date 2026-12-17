@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <!-- Makes the layout selectable in Settings > Configure Document Layout -->
+    <record id="report_layout_oxon" model="report.layout">
+        <field name="name">OXON</field>
+        <field name="sequence">1</field>
+        <field name="view_id" ref="msr_oxon_report_layout.external_layout_oxon"/>
+        <field name="image">/msr_oxon_report_layout/static/description/layout.png</field>
+        <field name="pdf">/msr_oxon_report_layout/static/description/layout.pdf</field>
+    </record>
+</odoo>

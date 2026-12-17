@@ -1,0 +1,80 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+
+    <!-- Header, customer block, footer. The page background is added to the PDF in
+         ir_actions_report.py, because wkhtmltopdf cannot draw behind the margins. -->
+    <template id="external_layout_oxon">
+        <!-- The document layout wizard passes itself as the company -->
+        <t t-set="oxon_company" t-value="company.company_id if company._name == 'base.document.layout' else company"/>
+        <t t-set="oxon_doc" t-value="oxon_company._oxon_document_info(o, is_pro_forma or proforma or env.context.get('proforma'))"/>
+
+        <div t-attf-class="header o_oxon_header o_company_#{company.id}_layout" t-att-style="report_header_style">
+            <table class="o_oxon_header_table">
+                <tr>
+                    <td class="o_oxon_logo">
+                        <img t-if="company.logo" t-att-src="image_data_uri(company.logo)" alt="Logo"/>
+                        <div t-if="not is_html_empty(company.report_header)" class="o_oxon_tagline" t-field="company.report_header"/>
+                    </td>
+                    <td class="o_oxon_company">
+                        <div class="o_oxon_company_name" t-field="oxon_company.name"/>
+                        <div>
+                            <t t-out="', '.join(p for p in [oxon_company.street, oxon_company.street2] if p)"/>
+                        </div>
+                        <div>
+                            <t t-out="', '.join(p for p in [oxon_company.city, oxon_company.state_id.name] if p)"/>
+                            <t t-if="oxon_company.zip"> - <t t-out="oxon_company.zip"/></t>
+                        </div>
+                        <div t-if="oxon_company.phone or oxon_company.mobile">
+                            <t t-out="'  |  '.join(p for p in [oxon_company.phone, oxon_company.mobile] if p)"/>
+                        </div>
+                        <div t-if="oxon_company.email" t-out="oxon_company.email"/>
+                        <div t-if="forced_vat or oxon_company.vat" class="o_oxon_vat">
+                            <t t-out="oxon_company.country_id.vat_label or 'Tax ID'"/>: <t t-out="forced_vat or oxon_company.vat"/>
+                        </div>
+                    </td>
+                </tr>
+            </table>
+        </div>
+
+        <div t-attf-class="article o_report_layout_oxon o_company_#{company.id}_layout #{'o_oxon_titled' if oxon_doc else ''}"
+             t-att-data-oe-model="o and o._name" t-att-data-oe-id="o and o.id" t-att-data-oe-lang="o and o.env.context.get('lang')">
+            <table class="o_oxon_intro">
+                <tr>
+                    <td t-if="address" class="o_oxon_card">
+                        <div t-if="oxon_doc.get('party')" class="o_oxon_label" t-out="oxon_doc['party']"/>
+                        <t t-out="address"/>
+                    </td>
+                    <td t-if="information_block" class="o_oxon_card">
+                        <t t-out="information_block"/>
+                    </td>
+                    <td class="o_oxon_title" t-if="oxon_doc">
+                        <div t-attf-class="o_oxon_title_text #{'o_oxon_title_small' if information_block or len(oxon_doc['title']) &gt; 16 else ''}" t-out="oxon_doc['title']"/>
+                        <div class="o_oxon_title_number" t-if="oxon_doc['number']" t-out="oxon_doc['number']"/>
+                    </td>
+                </tr>
+            </table>
+
+            <t t-out="0"/>
+
+            <div t-if="oxon_doc.get('sign')" class="o_oxon_sign">
+                <div>For <strong t-field="oxon_company.name"/></div>
+                <div class="o_oxon_sign_line">Authorised Signatory</div>
+            </div>
+        </div>
+
+        <div t-attf-class="footer o_oxon_footer o_company_#{company.id}_layout">
+            <table class="o_oxon_footer_table">
+                <tr>
+                    <td>
+                        <t t-if="not is_html_empty(company.report_footer)"><span t-field="company.report_footer"/></t>
+                        <t t-else="" t-out="'  |  '.join(p for p in [oxon_company.phone, oxon_company.mobile, oxon_company.email, oxon_company.website and oxon_company.website.replace('https://', '').replace('http://', '')] if p)"/>
+                    </td>
+                    <td class="o_oxon_page">
+                        <t t-if="report_type == 'pdf'">Page <span class="page"/> of <span class="topage"/></t>
+                    </td>
+                </tr>
+            </table>
+        </div>
+    </template>
+
+</odoo>

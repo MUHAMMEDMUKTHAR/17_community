@@ -1,0 +1,82 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+
+    <!-- With the OXON layout, a "Taxes" column is printed only when a line has a tax -->
+    <template id="report_invoice_document" inherit_id="account.report_invoice_document">
+        <xpath expr="//t[@t-set='display_discount']" position="after">
+            <t t-set="oxon_hide_taxes" t-value="o.company_id._oxon_layout_active() and not any(l.tax_ids for l in o.invoice_line_ids)"/>
+        </xpath>
+        <xpath expr="//th[@name='th_taxes']" position="attributes">
+            <attribute name="t-if">not oxon_hide_taxes</attribute>
+        </xpath>
+        <xpath expr="//td[@name='td_taxes']" position="attributes">
+            <attribute name="t-if">not oxon_hide_taxes</attribute>
+        </xpath>
+    </template>
+
+    <!-- The HSN code stays on each line; the rate summary is printed once GST is charged -->
+    <template id="l10n_in_report_invoice_document" inherit_id="l10n_in.l10n_in_report_invoice_document_inherit">
+        <xpath expr="//t[@t-if='hsn_summary']" position="attributes">
+            <attribute name="t-if">hsn_summary and (not o.company_id._oxon_layout_active() or hsn_summary['has_gst'] or hsn_summary['has_igst'])</attribute>
+        </xpath>
+    </template>
+
+    <template id="report_saleorder_document" inherit_id="sale.report_saleorder_document">
+        <xpath expr="//t[@t-set='display_discount']" position="after">
+            <t t-set="oxon_hide_taxes" t-value="doc.company_id._oxon_layout_active() and not any(l.tax_id for l in lines_to_report)"/>
+        </xpath>
+        <xpath expr="//th[@name='th_taxes']" position="attributes">
+            <attribute name="t-if">not oxon_hide_taxes</attribute>
+        </xpath>
+        <xpath expr="//td[@name='td_taxes']" position="attributes">
+            <attribute name="t-if">not oxon_hide_taxes</attribute>
+        </xpath>
+    </template>
+
+    <template id="report_purchaseorder_document" inherit_id="purchase.report_purchaseorder_document">
+        <xpath expr="//p[@t-field='o.date_approve']" position="attributes">
+            <attribute name="t-options">{'widget': 'date'}</attribute>
+        </xpath>
+        <xpath expr="//p[@t-field='o.date_order']" position="attributes">
+            <attribute name="t-options">{'widget': 'date'}</attribute>
+        </xpath>
+        <xpath expr="//span[@t-field='line.date_planned']" position="attributes">
+            <attribute name="t-options">{'widget': 'date'}</attribute>
+        </xpath>
+        <xpath expr="//th[@name='th_discount']" position="attributes">
+            <attribute name="t-if">not oxon_hide_discount</attribute>
+        </xpath>
+        <xpath expr="//td[span/span[@t-field='line.discount']]" position="attributes">
+            <attribute name="t-if">not oxon_hide_discount</attribute>
+        </xpath>
+        <xpath expr="//table[hasclass('o_main_table')]" position="before">
+            <t t-set="oxon_hide_discount" t-value="o.company_id._oxon_layout_active() and not any(l.discount for l in o.order_line)"/>
+            <t t-set="oxon_hide_taxes" t-value="o.company_id._oxon_layout_active() and not any(l.taxes_id for l in o.order_line)"/>
+        </xpath>
+        <xpath expr="//th[@name='th_taxes']" position="attributes">
+            <attribute name="t-if">not oxon_hide_taxes</attribute>
+        </xpath>
+        <xpath expr="//td[@name='td_taxes']" position="attributes">
+            <attribute name="t-if">not oxon_hide_taxes</attribute>
+        </xpath>
+    </template>
+
+    <template id="report_purchasequotation_document" inherit_id="purchase.report_purchasequotation_document">
+        <xpath expr="//div[@id='informations']" position="attributes">
+            <attribute name="t-if">o.incoterm_id</attribute>
+        </xpath>
+        <xpath expr="//span[@t-field='order_line.date_planned']" position="attributes">
+            <attribute name="t-options">{'widget': 'date'}</attribute>
+        </xpath>
+    </template>
+
+    <template id="report_delivery_document" inherit_id="stock.report_delivery_document">
+        <xpath expr="//p[@t-field='o.date_done']" position="attributes">
+            <attribute name="t-options">{'widget': 'date'}</attribute>
+        </xpath>
+        <xpath expr="//p[@t-field='o.scheduled_date']" position="attributes">
+            <attribute name="t-options">{'widget': 'date'}</attribute>
+        </xpath>
+    </template>
+
+</odoo>
