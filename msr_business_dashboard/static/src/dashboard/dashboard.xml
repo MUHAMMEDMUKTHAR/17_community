@@ -1,0 +1,316 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<templates xml:space="preserve">
+
+    <t t-name="msr_business_dashboard.DashboardChart">
+        <div class="o_msr_bd_chart" t-attf-style="height: {{props.height or 280}}px">
+            <canvas t-ref="canvas" role="img" t-att-aria-label="props.label"/>
+        </div>
+    </t>
+
+    <t t-name="msr_business_dashboard.Change">
+        <span t-if="change" t-attf-class="o_msr_bd_change o_msr_bd_{{change.tone}}">
+            <i t-attf-class="fa {{change.icon}}" aria-hidden="true"/>
+            <span t-if="change.tone !== 'flat'" class="visually-hidden" t-esc="change.icon === 'fa-arrow-up' ? 'up' : 'down'"/>
+            <t t-esc="change.text"/>
+        </span>
+    </t>
+
+    <t t-name="msr_business_dashboard.TrendTable">
+        <div class="o_msr_bd_table_wrap">
+            <table class="o_msr_bd_table">
+                <thead><tr>
+                    <th>Dates</th>
+                    <th t-foreach="heads" t-as="head" t-key="head_index" class="text-end" t-esc="head"/>
+                </tr></thead>
+                <tbody>
+                    <tr t-foreach="trend.ranges" t-as="range" t-key="range_index">
+                        <td t-esc="(range or trend.other_ranges[range_index]).label"/>
+                        <td t-foreach="columns" t-as="column" t-key="column_index" class="text-end" t-esc="money(column[range_index])"/>
+                    </tr>
+                </tbody>
+            </table>
+        </div>
+    </t>
+
+    <t t-name="msr_business_dashboard.Dashboard">
+        <div class="o_msr_bd">
+            <header class="o_msr_bd_top">
+                <div class="o_msr_bd_heading">
+                    <h1 t-esc="data ? data.company : 'Dashboard'"/>
+                    <p t-if="data" aria-live="polite">
+                        <strong t-esc="data.period.label"/>
+                        <t t-if="data.compare"> compared with <t t-esc="data.compare.label"/></t>
+                    </p>
+                </div>
+                <div class="o_msr_bd_tools">
+                    <label for="o_msr_bd_compare">Compare with</label>
+                    <select id="o_msr_bd_compare" class="form-select" t-on-change="onCompareChange">
+                        <option value="previous" t-att-selected="state.compare === 'previous'">Period before</option>
+                        <option value="last_year" t-att-selected="state.compare === 'last_year'">Same dates last year</option>
+                        <option value="none" t-att-selected="state.compare === 'none'">Nothing</option>
+                    </select>
+                    <button type="button" class="btn btn-light o_msr_bd_refresh" t-on-click="() => this.load()" t-att-disabled="state.loading or customProblem" title="Refresh" aria-label="Refresh">
+                        <i t-attf-class="fa fa-refresh {{state.loading ? 'fa-spin' : ''}}" aria-hidden="true"/>
+                    </button>
+                </div>
+                <div class="o_msr_bd_periods" t-ref="periods" role="group" aria-label="Period">
+                    <button t-foreach="periods" t-as="period" t-key="period[0]" type="button"
+                            t-att-class="{active: state.period === period[0]}"
+                            t-att-aria-pressed="state.period === period[0] ? 'true' : 'false'"
+                            t-on-click="() => this.setPeriod(period[0])" t-esc="period[1]"/>
+                </div>
+                <form t-if="state.period === 'custom'" class="o_msr_bd_custom" t-on-submit.prevent="applyCustom">
+                    <label>From <input type="date" name="from" class="form-control" t-model="state.from"/></label>
+                    <label>To <input type="date" name="to" class="form-control" t-model="state.to"/></label>
+                    <button type="submit" class="btn btn-primary" t-att-disabled="customProblem">Show</button>
+                    <span t-if="customProblem" class="o_msr_bd_problem" role="alert" t-esc="customProblem"/>
+                </form>
+            </header>
+
+            <div t-if="state.error" class="alert alert-danger o_msr_bd_error" role="alert">
+                <span t-esc="state.error"/>
+                <button type="button" class="btn btn-sm btn-danger" t-on-click="() => this.load()">Try again</button>
+            </div>
+
+            <main t-if="data" t-att-class="{o_msr_bd_loading: state.loading}" t-att-aria-busy="state.loading ? 'true' : 'false'">
+                <h2>Sales</h2>
+                <section class="o_msr_bd_sales">
+                    <button type="button" class="o_msr_bd_hero" t-on-click="() => this.open('sales')">
+                        <span class="o_msr_bd_label">Net sales</span>
+                        <span class="o_msr_bd_hero_value" t-esc="money(sales.totals.net)"/>
+                        <span class="o_msr_bd_hero_line">
+                            <t t-call="msr_business_dashboard.Change"><t t-set="change" t-value="change(sales.totals.net, sales.other and sales.other.net)"/></t>
+                            <span t-if="sales.other">was <t t-esc="money(sales.other.net)"/></span>
+                        </span>
+                        <span t-if="sales.totals.returns > 0.5" class="o_msr_bd_hero_line">after returns of <t t-esc="money(sales.totals.returns)"/></span>
+                        <svg t-if="sparkline" class="o_msr_bd_spark" viewBox="0 0 200 48" preserveAspectRatio="none" aria-hidden="true">
+                            <polygon t-attf-points="0,48 {{sparkline}} 200,48"/>
+                            <polyline t-att-points="sparkline"/>
+                        </svg>
+                    </button>
+                    <div class="o_msr_bd_tiles">
+                        <div t-foreach="saleTiles" t-as="tile" t-key="tile.key" class="o_msr_bd_card o_msr_bd_tile" t-att-title="tile.title">
+                            <span class="o_msr_bd_label"><i t-attf-class="fa {{tile.icon}}" aria-hidden="true"/> <t t-esc="tile.label"/></span>
+                            <span class="o_msr_bd_value"><t t-esc="tile.value"/> <small t-if="tile.note" t-esc="tile.note"/></span>
+                            <span class="o_msr_bd_line">
+                                <t t-call="msr_business_dashboard.Change"><t t-set="change" t-value="tile.change"/></t>
+                                <span t-if="tile.was" t-esc="tile.was"/>
+                            </span>
+                        </div>
+                    </div>
+                </section>
+
+                <section class="o_msr_bd_row o_msr_bd_wide_left">
+                    <div class="o_msr_bd_card">
+                        <div class="o_msr_bd_card_head">
+                            <h3 t-esc="trendTitle"/>
+                            <div t-if="sales.trend.other_series.length" class="o_msr_bd_legend">
+                                <span><i class="o_msr_bd_key_main"/>This period</span>
+                                <span><i class="o_msr_bd_key_other"/>Compared with</span>
+                            </div>
+                            <button type="button" class="btn btn-link btn-sm" t-on-click="() => state.trendTable = !state.trendTable" t-esc="state.trendTable ? 'Show chart' : 'Show table'"/>
+                        </div>
+                        <t t-if="state.trendTable" t-call="msr_business_dashboard.TrendTable">
+                            <t t-set="trend" t-value="sales.trend"/>
+                            <t t-set="heads" t-value="sales.trend.other_series.length ? ['Sales', 'Compared with'] : ['Sales']"/>
+                            <t t-set="columns" t-value="sales.trend.series.concat(sales.trend.other_series)"/>
+                        </t>
+                        <p t-elif="!hasBars(sales.trend)" class="o_msr_bd_empty">No sales to show.</p>
+                        <DashboardChart t-else="" config="state.charts.trend" label="trendTitle" height="330"/>
+                    </div>
+                    <div class="o_msr_bd_card">
+                        <div class="o_msr_bd_card_head"><h3>Sales by category</h3></div>
+                        <t t-if="sales.categories.length">
+                            <div class="o_msr_bd_donut">
+                                <DashboardChart config="state.charts.categories" label="'Sales by category'" height="170"/>
+                                <div class="o_msr_bd_donut_center"><strong t-esc="format.short(sales.totals.net)"/><span>net sales</span></div>
+                            </div>
+                            <ul class="o_msr_bd_parts">
+                                <li t-foreach="sales.categories" t-as="row" t-key="row_index">
+                                    <i t-attf-style="background: {{partColor(row_index, row)}}"/>
+                                    <span class="o_msr_bd_grow" t-esc="row.name"/>
+                                    <strong t-esc="money(row.amount)"/>
+                                </li>
+                            </ul>
+                        </t>
+                        <p t-else="" class="o_msr_bd_empty">No sales in this period.</p>
+                    </div>
+                </section>
+
+                <section class="o_msr_bd_row o_msr_bd_wide_left">
+                    <div class="o_msr_bd_card">
+                        <div class="o_msr_bd_card_head">
+                            <h3>Best selling products</h3>
+                            <div class="o_msr_bd_switch" role="group" aria-label="Order products by">
+                                <button type="button" t-att-class="{active: state.productKey === 'amount'}" t-att-aria-pressed="state.productKey === 'amount' ? 'true' : 'false'" t-on-click="() => state.productKey = 'amount'">Amount</button>
+                                <button type="button" t-att-class="{active: state.productKey === 'quantity'}" t-att-aria-pressed="state.productKey === 'quantity' ? 'true' : 'false'" t-on-click="() => state.productKey = 'quantity'">Quantity</button>
+                                <button t-if="data.access.profit" type="button" t-att-class="{active: state.productKey === 'profit'}" t-att-aria-pressed="state.productKey === 'profit' ? 'true' : 'false'" t-on-click="() => state.productKey = 'profit'">Profit</button>
+                            </div>
+                        </div>
+                        <ol t-if="products.length" class="o_msr_bd_list">
+                            <li t-foreach="products" t-as="row" t-key="row.id">
+                                <button type="button" t-on-click="() => this.open('product', row.id)">
+                                    <span class="o_msr_bd_rank" t-esc="row_index + 1"/>
+                                    <img t-attf-src="/web/image/product.product/{{row.id}}/image_128" alt="" loading="lazy" width="44" height="44"/>
+                                    <span class="o_msr_bd_grow">
+                                        <span class="o_msr_bd_name" t-esc="row.name"/>
+                                        <span class="o_msr_bd_bar"><i t-attf-style="width: {{barWidth(row, products, state.productKey)}}%"/></span>
+                                        <span class="o_msr_bd_sub">
+                                            <t t-if="state.productKey !== 'quantity'"><t t-esc="productValue(row, 'quantity')"/> sold</t>
+                                            <t t-else=""><t t-esc="money(row.amount)"/> in sales</t>
+                                            <t t-if="data.access.profit and state.productKey !== 'profit'">, <t t-esc="money(row.profit)"/> profit</t>
+                                        </span>
+                                    </span>
+                                    <span class="o_msr_bd_end">
+                                        <strong t-esc="productValue(row)"/>
+                                        <t t-if="data.compare" t-call="msr_business_dashboard.Change"><t t-set="change" t-value="row.other ? change(row[state.productKey], row.other) : null"/></t>
+                                    </span>
+                                </button>
+                            </li>
+                        </ol>
+                        <p t-else="" class="o_msr_bd_empty">No products sold in this period.</p>
+                    </div>
+                    <div class="o_msr_bd_stack">
+                        <div class="o_msr_bd_card">
+                            <div class="o_msr_bd_card_head"><h3>Salespeople</h3></div>
+                            <ul t-if="sales.salespeople.length" class="o_msr_bd_list">
+                                <li t-foreach="sales.salespeople" t-as="row" t-key="row_index">
+                                    <button type="button" t-on-click="() => this.open('salesperson', row.id)">
+                                        <span class="o_msr_bd_avatar" aria-hidden="true" t-esc="initials(row.name)"/>
+                                        <span class="o_msr_bd_grow">
+                                            <span class="o_msr_bd_name" t-esc="row.name"/>
+                                            <span class="o_msr_bd_bar"><i t-attf-style="width: {{barWidth(row, sales.salespeople)}}%"/></span>
+                                            <span class="o_msr_bd_sub">
+                                                <t t-esc="row.bills"/> <t t-esc="row.bills === 1 ? 'bill' : 'bills'"/>, <t t-esc="format.percent(row.share)"/> of sales<t t-if="data.access.profit">, <t t-esc="money(row.profit)"/> profit</t>
+                                            </span>
+                                        </span>
+                                        <span class="o_msr_bd_end">
+                                            <strong t-esc="money(row.amount)"/>
+                                            <t t-if="data.compare" t-call="msr_business_dashboard.Change"><t t-set="change" t-value="row.other ? change(row.amount, row.other) : null"/></t>
+                                        </span>
+                                    </button>
+                                </li>
+                            </ul>
+                            <p t-else="" class="o_msr_bd_empty">No sales in this period.</p>
+                        </div>
+                        <div class="o_msr_bd_card">
+                            <div class="o_msr_bd_card_head"><h3>Best customers</h3></div>
+                            <ul t-if="sales.customers.length" class="o_msr_bd_lines">
+                                <li t-foreach="sales.customers" t-as="row" t-key="row_index">
+                                    <button type="button" t-on-click="() => this.open('customer', row.id)">
+                                        <span class="o_msr_bd_grow" t-esc="row.name"/>
+                                        <strong t-esc="money(row.amount)"/>
+                                    </button>
+                                </li>
+                            </ul>
+                            <p t-else="" class="o_msr_bd_empty">No sales in this period.</p>
+                        </div>
+                    </div>
+                </section>
+
+                <t t-if="books">
+                    <h2>Accounting</h2>
+                    <section class="o_msr_bd_books">
+                        <button t-foreach="bookTiles" t-as="tile" t-key="tile.key" type="button" class="o_msr_bd_card o_msr_bd_tile" t-att-title="tile.title" t-on-click="() => this.openTile(tile.key)">
+                            <span class="o_msr_bd_label" t-esc="tile.label"/>
+                            <span t-att-class="{o_msr_bd_value: true, o_msr_bd_negative: tile.negative}" t-esc="tile.value"/>
+                            <span class="o_msr_bd_line">
+                                <t t-call="msr_business_dashboard.Change"><t t-set="change" t-value="tile.change"/></t>
+                                <span t-if="tile.was" t-esc="tile.was"/>
+                                <span t-if="tile.today">today</span>
+                                <span t-if="tile.late" class="o_msr_bd_change o_msr_bd_bad"><i class="fa fa-clock-o" aria-hidden="true"/> <t t-esc="tile.late"/></span>
+                            </span>
+                        </button>
+                    </section>
+
+                    <section class="o_msr_bd_row o_msr_bd_wide_left">
+                        <div class="o_msr_bd_card">
+                            <div class="o_msr_bd_card_head">
+                                <h3>Income and expenses</h3>
+                                <div class="o_msr_bd_legend">
+                                    <span><i class="o_msr_bd_key_main"/>Income</span>
+                                    <span><i class="o_msr_bd_key_accent"/>Expenses</span>
+                                </div>
+                                <button type="button" class="btn btn-link btn-sm" t-on-click="() => state.profitTable = !state.profitTable" t-esc="state.profitTable ? 'Show chart' : 'Show table'"/>
+                            </div>
+                            <t t-if="state.profitTable" t-call="msr_business_dashboard.TrendTable">
+                                <t t-set="trend" t-value="books.trend"/>
+                                <t t-set="heads" t-value="['Income', 'Expenses']"/>
+                                <t t-set="columns" t-value="books.trend.series"/>
+                            </t>
+                            <p t-elif="!hasBars(books.trend)" class="o_msr_bd_empty">No income or expenses in this period.</p>
+                            <DashboardChart t-else="" config="state.charts.profit" label="'Income and expenses'"/>
+                        </div>
+                        <div class="o_msr_bd_card">
+                            <div class="o_msr_bd_card_head"><h3>Expenses by account</h3></div>
+                            <ul t-if="books.expenses.length" class="o_msr_bd_spent">
+                                <li t-foreach="books.expenses" t-as="row" t-key="row_index">
+                                    <button type="button" t-on-click="() => this.open(row.others ? 'expense' : 'account', row.id)">
+                                        <span class="o_msr_bd_spent_head"><span class="o_msr_bd_grow" t-esc="row.name"/><strong t-esc="money(row.amount)"/></span>
+                                        <span class="o_msr_bd_bar o_msr_bd_bar_accent"><i t-attf-style="width: {{barWidth(row, books.expenses)}}%"/></span>
+                                    </button>
+                                </li>
+                            </ul>
+                            <p t-else="" class="o_msr_bd_empty">No expenses in this period.</p>
+                        </div>
+                    </section>
+
+                    <section class="o_msr_bd_row o_msr_bd_thirds">
+                        <div class="o_msr_bd_stack">
+                            <div class="o_msr_bd_card">
+                                <div class="o_msr_bd_card_head"><h3>Cash and bank today</h3></div>
+                                <ul t-if="books.money.accounts.length" class="o_msr_bd_lines">
+                                    <li t-foreach="books.money.accounts" t-as="row" t-key="row.id">
+                                        <button type="button" t-on-click="() => this.open('account', row.id, false)">
+                                            <span class="o_msr_bd_grow" t-esc="row.name"/>
+                                            <strong t-att-class="{o_msr_bd_negative: row.amount &lt; 0}" t-esc="money(row.amount)"/>
+                                        </button>
+                                    </li>
+                                </ul>
+                                <p t-else="" class="o_msr_bd_empty">No money booked yet.</p>
+                            </div>
+                            <div class="o_msr_bd_card">
+                                <div class="o_msr_bd_card_head"><h3>Payments in this period</h3></div>
+                                <t t-foreach="paymentGroups" t-as="group" t-key="group[0]">
+                                    <h4 t-esc="group[1]"/>
+                                    <ul t-if="books.payments[group[0]].length" class="o_msr_bd_lines">
+                                        <li t-foreach="books.payments[group[0]]" t-as="row" t-key="row.id">
+                                            <button type="button" t-on-click="() => this.open('payment_' + group[0], row.id)">
+                                                <span class="o_msr_bd_grow" t-esc="row.name"/>
+                                                <strong t-esc="money(row.amount)"/>
+                                            </button>
+                                        </li>
+                                    </ul>
+                                    <p t-else="" class="o_msr_bd_empty o_msr_bd_empty_small">None.</p>
+                                </t>
+                            </div>
+                        </div>
+                        <div t-foreach="openGroups" t-as="group" t-key="group[0]" class="o_msr_bd_card">
+                            <div class="o_msr_bd_card_head"><h3 t-esc="group[1]"/></div>
+                            <t t-if="books[group[0]].partners.length">
+                                <ul class="o_msr_bd_ages">
+                                    <li t-foreach="books[group[0]].ages" t-as="row" t-key="row.key">
+                                        <span t-esc="ageNames[row.key]"/>
+                                        <span t-attf-class="o_msr_bd_bar {{row.key === 'not_due' ? '' : 'o_msr_bd_bar_late'}}"><i t-if="row.amount > 0" t-attf-style="width: {{barWidth(row, books[group[0]].ages)}}%"/></span>
+                                        <strong t-esc="money(row.amount)"/>
+                                    </li>
+                                </ul>
+                                <h4>Largest amounts</h4>
+                                <ul class="o_msr_bd_lines">
+                                    <li t-foreach="books[group[0]].partners" t-as="row" t-key="row_index">
+                                        <button type="button" t-on-click="() => this.open(group[0], row.id, false)">
+                                            <span class="o_msr_bd_grow" t-esc="row.name"/>
+                                            <strong t-esc="money(row.amount)"/>
+                                        </button>
+                                    </li>
+                                </ul>
+                            </t>
+                            <p t-else="" class="o_msr_bd_empty">Nothing is unpaid.</p>
+                        </div>
+                    </section>
+                </t>
+            </main>
+        </div>
+    </t>
+
+</templates>

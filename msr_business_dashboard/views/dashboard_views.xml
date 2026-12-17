@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="action_business_dashboard" model="ir.actions.client">
+        <field name="name">Business Dashboard</field>
+        <field name="tag">msr_business_dashboard</field>
+    </record>
+
+    <menuitem id="menu_business_dashboard"
+              name="Dashboard"
+              action="action_business_dashboard"
+              web_icon="msr_business_dashboard,static/description/icon.png"
+              groups="sales_team.group_sale_salesman,account.group_account_manager,account.group_account_readonly"
+              sequence="1"/>
+</odoo>
