@@ -1,3 +1,11 @@
+## 17.0.1.6.0 - 2026-12-18
+### Changed
+- Header: logo in the middle, with the address, phone, mobile and email under it. The accent
+  piece of the header rule moved to the middle with it.
+- Document title (Invoice, Sales Order...) half its former size; the number under it smaller too.
+### Upgrade
+Upgrade the module. No data migration.
+
 ## 17.0.1.5.0 - 2026-12-17
 ### Added
 - Confirmed customer invoices and credit notes: "Print Invoice" and "Print Credit Note".

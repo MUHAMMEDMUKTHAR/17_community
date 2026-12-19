@@ -24,16 +24,12 @@ $oxon-display: 'OXON Display', 'Montserrat', 'Lato', 'Noto Sans Malayalam', sans
 .o_oxon_header {
     font-family: $oxon-font;
 
-    .o_oxon_header_table { width: 100%; border-collapse: collapse; }
-    table, thead, tbody, tr, td { border: 0 none transparent !important; box-shadow: none !important; }
-    td { height: 112px; vertical-align: middle; padding: 0; }
-    .o_oxon_logo {
-        width: 55%;
-        img { max-height: 84px; max-width: 320px; }
-    }
-    .o_oxon_tagline { margin-top: 5px; font-size: 11px; color: $oxon-muted; }
-    .o_oxon_company { text-align: right; color: $oxon-text; font-size: 13px; line-height: 17px; }
-    .o_oxon_company_name { font-family: $oxon-display; font-size: 18px; font-weight: 700; line-height: 24px; color: $oxon-ink; }
+    // Fixed height: the rule under it is drawn on the page background
+    .o_oxon_header_box { height: 112px; overflow: hidden; text-align: center; color: $oxon-text; font-size: 12px; line-height: 16px; }
+    .o_oxon_header_logo { display: block; max-height: 62px; max-width: 300px; margin: 2px auto 6px; }
+    .o_oxon_tagline { margin-bottom: 3px; font-size: 11px; color: $oxon-muted; }
+    .o_oxon_contact { white-space: nowrap; }
+    .o_oxon_company_name { margin: 14px 0 6px; font-family: $oxon-display; font-size: 22px; font-weight: 700; line-height: 28px; color: $oxon-ink; }
     .o_oxon_vat { font-weight: 700; color: $oxon-ink; }
 }
 
@@ -56,10 +52,10 @@ $oxon-display: 'OXON Display', 'Montserrat', 'Lato', 'Noto Sans Malayalam', sans
     }
     .o_oxon_label { font-size: 12px; color: $oxon-muted; margin-bottom: 2px; }
     .o_oxon_title { text-align: right; }
-    .o_oxon_title_text { white-space: nowrap; font-family: $oxon-display; font-size: 42px; font-weight: 800; line-height: 1.05; color: $oxon-ink; }
+    .o_oxon_title_text { white-space: nowrap; font-family: $oxon-display; font-size: 21px; font-weight: 800; line-height: 1.15; color: $oxon-ink; }
     // Two address blocks, or a long title: give the title a smaller size
-    .o_oxon_title_small { font-size: 25px; line-height: 1.2; }
-    .o_oxon_title_number { margin-top: 5px; font-family: $oxon-display; font-size: 16px; font-weight: 600; color: $oxon-muted; }
+    .o_oxon_title_small { font-size: 13px; line-height: 1.3; }
+    .o_oxon_title_number { margin-top: 3px; font-family: $oxon-display; font-size: 12px; font-weight: 600; color: $oxon-muted; }
 
     &.o_oxon_titled .page > h2,
     &.o_oxon_titled .page > h1,
