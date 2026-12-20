@@ -1,12 +1,61 @@
 <?xml version="1.0" encoding="utf-8"?>
 <odoo>
+    <record id="action_edupro_parents" model="ir.actions.act_window">
+        <field name="name">Parents</field>
+        <field name="res_model">res.partner</field>
+        <field name="view_mode">kanban,tree,form</field>
+        <field name="domain">[('student_ids', '!=', False)]</field>
+        <field name="context">{'default_is_company': False}</field>
+    </record>
+
+    <record id="action_edupro_fee_invoices" model="ir.actions.act_window">
+        <field name="name">Fee Invoices</field>
+        <field name="res_model">account.move</field>
+        <field name="view_mode">tree,form</field>
+        <field name="view_id" ref="account.view_out_invoice_tree"/>
+        <field name="search_view_id" ref="account.view_account_invoice_filter"/>
+        <field name="domain">[('move_type', 'in', ('out_invoice', 'out_refund')), ('student_id', '!=', False)]</field>
+        <field name="context">{'default_move_type': 'out_invoice', 'search_default_group_student': 1}</field>
+    </record>
+
+    <record id="action_edupro_outstanding_fees" model="ir.actions.act_window">
+        <field name="name">Outstanding Fees</field>
+        <field name="res_model">account.move</field>
+        <field name="view_mode">tree,form</field>
+        <field name="view_id" ref="account.view_out_invoice_tree"/>
+        <field name="search_view_id" ref="account.view_account_invoice_filter"/>
+        <field name="domain">[('move_type', '=', 'out_invoice'), ('state', '=', 'posted'), ('payment_state', 'in', ('not_paid', 'partial'))]</field>
+        <field name="context">{'search_default_group_student_grade': 1, 'create': False}</field>
+    </record>
+
+    <!-- Students app (home screen) -->
+    <menuitem id="menu_edupro_root"
+              name="Students"
+              web_icon="msr_edupro_student,static/description/icon.png"
+              sequence="25"
+              groups="group_student_user"/>
+    <menuitem id="menu_edupro_root_students" name="Students" parent="menu_edupro_root"
+              action="edupro_student_action" sequence="10"/>
+    <menuitem id="menu_edupro_root_parents" name="Parents" parent="menu_edupro_root"
+              action="action_edupro_parents" sequence="20"/>
+    <menuitem id="menu_edupro_root_fees" name="Fees" parent="menu_edupro_root" sequence="30"
+              groups="account.group_account_invoice"/>
+    <menuitem id="menu_edupro_root_fee_invoices" name="Fee Invoices" parent="menu_edupro_root_fees"
+              action="action_edupro_fee_invoices" sequence="10"/>
+    <menuitem id="menu_edupro_root_outstanding" name="Outstanding Fees" parent="menu_edupro_root_fees"
+              action="action_edupro_outstanding_fees" sequence="20"/>
+    <menuitem id="menu_edupro_root_config" name="Configuration" parent="menu_edupro_root" sequence="90"
+              groups="group_student_manager"/>
+    <menuitem id="menu_edupro_root_grades" name="Grades" parent="menu_edupro_root_config"
+              action="edupro_grade_action" sequence="10"/>
+
+    <!-- shortcuts kept inside Invoicing -->
     <menuitem id="menu_edupro_students"
               name="Students"
               parent="account.menu_finance_receivables"
               action="edupro_student_action"
               sequence="5"
               groups="group_student_user"/>
-
     <menuitem id="menu_edupro_grades"
               name="Grades"
               parent="account.menu_finance_configuration"
