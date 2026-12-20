@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="action_management_dashboard" model="ir.actions.client">
+        <field name="name">Management Dashboard</field>
+        <field name="tag">msr_edupro_dashboard.dashboard</field>
+    </record>
+
+    <menuitem id="menu_management_dashboard_root"
+              name="Dashboard"
+              web_icon="msr_edupro_dashboard,static/description/icon.png"
+              action="action_management_dashboard"
+              sequence="1"
+              groups="group_dashboard_user"/>
+
+    <menuitem id="menu_management_dashboard_invoicing"
+              name="Management Dashboard"
+              parent="account.menu_finance_reports"
+              action="action_management_dashboard"
+              sequence="1"
+              groups="group_dashboard_user"/>
+</odoo>
