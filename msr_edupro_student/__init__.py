@@ -50,13 +50,16 @@ def post_init_hook(env):
         }
         student_map[old.id] = Student.create(vals)
 
-    Move = env["account.move"]
+    Move = env["account.move"].with_context(edupro_skip_student_check=True)
+    mismatched = []
     if "x_studio_student" in Move._fields:
         for move in Move.with_context(active_test=False).search([("x_studio_student", "!=", False)]):
             new = student_map.get(move.x_studio_student.id)
             if new:
                 # student_id is not a protected accounting field: writable on posted moves
                 move.write({"student_id": new.id})
+                if new.parent_id.commercial_partner_id != move.commercial_partner_id:
+                    mismatched.append(move.name)
 
     old_views = env["ir.ui.view"].search(
         [
@@ -72,6 +75,10 @@ def post_init_hook(env):
         lambda m: m.action and getattr(m.action, "res_model", False) == "x_students"
     )
     old_menus.write({"active": False})
+    if mismatched:
+        _logger.warning(
+            "msr_edupro_student: student parent differs from invoice customer on %s", ", ".join(mismatched)
+        )
     _logger.info(
         "msr_edupro_student: migrated %s students, %s grades; archived %s old views",
         len(student_map),

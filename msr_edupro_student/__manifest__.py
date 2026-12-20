@@ -1,7 +1,7 @@
 # -*- coding: utf-8 -*-
 {
     "name": "EDU PRO Student Master",
-    "version": "17.0.1.0.0",
+    "version": "17.0.1.0.1",
     "summary": "Student master linked to parents, invoices and the UAE invoice PDF",
     "description": """
 EDU PRO Student Master

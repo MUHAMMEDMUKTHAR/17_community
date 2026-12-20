@@ -32,7 +32,10 @@ class AccountMove(models.Model):
 
     @api.constrains("student_id", "partner_id")
     def _check_student_parent(self):
-        for move in self.filtered("student_id"):
+        """Only checked on draft documents: posted/legacy invoices are kept as they are."""
+        if self.env.context.get("edupro_skip_student_check"):
+            return
+        for move in self.filtered(lambda m: m.student_id and m.state == "draft"):
             if move.student_id.parent_id.commercial_partner_id != move.commercial_partner_id:
                 raise ValidationError(
                     _(
