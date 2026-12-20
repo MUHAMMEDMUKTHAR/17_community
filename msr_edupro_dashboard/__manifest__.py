@@ -1,7 +1,7 @@
 # -*- coding: utf-8 -*-
 {
     "name": "EDU PRO Management Dashboard",
-    "version": "17.0.1.0.0",
+    "version": "17.0.1.1.0",
     "summary": "Management and accountant dashboard: revenue, collections, receivables, cash, students, assets",
     "description": """
 Management Dashboard

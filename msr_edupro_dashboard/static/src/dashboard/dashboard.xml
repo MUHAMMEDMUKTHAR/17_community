@@ -1,297 +1,322 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <templates xml:space="preserve">
+
+    <!-- KPI tile -->
+    <t t-name="msr_edupro_dashboard.Kpi">
+        <div t-attf-class="o_msr_kpi {{ kpi.click ? 'o_msr_clickable' : '' }}"
+             t-on-click="() => kpi.click and this.openKpi(kpi.click)" t-att-role="kpi.click ? 'button' : undefined">
+            <div class="o_msr_kpi_label">
+                <span t-esc="kpi.label"/>
+                <span t-if="kpi.hint" class="fa fa-info-circle o_msr_hint" t-att-title="kpi.hint"/>
+            </div>
+            <div t-attf-class="o_msr_kpi_value {{ kpi.tone ? 'o_msr_tone_' + kpi.tone : '' }}" t-esc="kpi.value"/>
+            <div class="o_msr_kpi_meta">
+                <span t-if="kpi.delta !== undefined" t-att-class="deltaClass(kpi.delta, kpi.inverse)" t-esc="deltaText(kpi.delta, kpi.unit)"/>
+                <span class="o_msr_muted" t-esc="kpi.sub"/>
+            </div>
+            <svg t-if="kpi.spark" class="o_msr_spark" viewBox="0 0 100 24" preserveAspectRatio="none" aria-hidden="true">
+                <path t-att-d="sparkPath(kpi.spark)" t-att-stroke="kpi.color" fill="none" stroke-width="1.5"
+                      vector-effect="non-scaling-stroke" stroke-linejoin="round" stroke-linecap="round"/>
+            </svg>
+        </div>
+    </t>
+
     <t t-name="msr_edupro_dashboard.Dashboard">
-        <div class="o_msr_dash o_action">
-            <!-- header -->
-            <div class="o_msr_header">
-                <div class="o_msr_header_title">
+        <div class="o_action o_msr_dash">
+            <!-- control panel (fixed) -->
+            <div class="o_msr_cp">
+                <div class="o_msr_cp_title">
                     <h1>Management Dashboard</h1>
-                    <div class="o_msr_header_sub">
-                        <span class="fa fa-building-o me-1"/>
-                        <t t-esc="state.data ? state.data.company : ''"/>
-                        <span class="mx-2">·</span>
-                        <span class="fa fa-calendar me-1"/>
-                        <t t-esc="periodLabel"/>
-                        <span class="o_msr_header_prev ms-2" t-esc="prevLabel"/>
+                    <div class="o_msr_cp_sub" t-if="state.data">
+                        <span t-esc="state.data.company"/>
+                        <span class="o_msr_sep">|</span>
+                        <span t-esc="periodLabel"/>
+                        <span class="o_msr_muted ms-1" t-esc="prevLabel"/>
                     </div>
                 </div>
-                <div class="o_msr_header_tools">
-                    <div class="o_msr_periods">
+                <div class="o_msr_cp_tools">
+                    <div class="btn-group o_msr_periods" role="group" aria-label="Period">
                         <t t-foreach="periods" t-as="p" t-key="p.key">
-                            <button t-attf-class="o_msr_period {{ state.period === p.key ? 'active' : '' }}"
+                            <button type="button" t-attf-class="btn btn-sm {{ state.period === p.key ? 'btn-primary' : 'btn-light' }}"
                                     t-on-click="() => this.setPeriod(p.key)" t-esc="p.label"/>
                         </t>
                     </div>
                     <div t-if="state.period === 'custom'" class="o_msr_custom">
-                        <input type="date" class="form-control form-control-sm" t-att-value="state.dateFrom"
+                        <input type="date" class="form-control form-control-sm" aria-label="From" t-att-value="state.dateFrom"
                                t-on-change="(ev) => this.onCustomDate('dateFrom', ev)"/>
-                        <span>to</span>
-                        <input type="date" class="form-control form-control-sm" t-att-value="state.dateTo"
+                        <span class="o_msr_muted">to</span>
+                        <input type="date" class="form-control form-control-sm" aria-label="To" t-att-value="state.dateTo"
                                t-on-change="(ev) => this.onCustomDate('dateTo', ev)"/>
                     </div>
-                    <button class="o_msr_refresh" t-on-click="() => this.load()" title="Refresh">
+                    <button type="button" class="btn btn-sm btn-light o_msr_refresh" t-on-click="() => this.load()" title="Refresh" aria-label="Refresh">
                         <span t-attf-class="fa fa-refresh {{ state.loading ? 'fa-spin' : '' }}"/>
                     </button>
                 </div>
             </div>
 
-            <div t-if="state.error" class="alert alert-danger m-4" t-esc="state.error"/>
-            <div t-if="!state.data and state.loading" class="o_msr_loading">
-                <span class="fa fa-circle-o-notch fa-spin fa-2x"/>
-            </div>
-
-            <div t-if="state.data" t-attf-class="o_msr_body {{ state.loading ? 'o_msr_dim' : '' }}">
-                <t t-set="d" t-value="state.data"/>
-
-                <!-- KPI cards -->
-                <div class="o_msr_kpis">
-                    <div class="o_msr_kpi o_msr_kpi_blue" t-on-click="() => this.openKpi('revenue')" role="button">
-                        <div class="o_msr_kpi_head"><span class="o_msr_kpi_icon fa fa-line-chart"/><span class="o_msr_kpi_title">Revenue</span></div>
-                        <div class="o_msr_kpi_value" t-esc="fmt(d.kpis.revenue.value, 0)"/>
-                        <div class="o_msr_kpi_foot">
-                            <span t-att-class="deltaClass(d.kpis.revenue.delta)" t-esc="deltaText(d.kpis.revenue.delta)"/>
-                            <span class="o_msr_muted">prev <t t-esc="fmtShort(d.kpis.revenue.prev)"/></span>
-                        </div>
-                    </div>
-                    <div class="o_msr_kpi o_msr_kpi_teal" t-on-click="() => this.openKpi('collections')" role="button">
-                        <div class="o_msr_kpi_head"><span class="o_msr_kpi_icon fa fa-money"/><span class="o_msr_kpi_title">Collections</span></div>
-                        <div class="o_msr_kpi_value" t-esc="fmt(d.kpis.collections.value, 0)"/>
-                        <div class="o_msr_kpi_foot">
-                            <span t-att-class="deltaClass(d.kpis.collections.delta)" t-esc="deltaText(d.kpis.collections.delta)"/>
-                            <span class="o_msr_muted">prev <t t-esc="fmtShort(d.kpis.collections.prev)"/></span>
-                        </div>
-                    </div>
-                    <div class="o_msr_kpi o_msr_kpi_navy" t-on-click="() => this.openKpi('invoiced')" role="button">
-                        <div class="o_msr_kpi_head"><span class="o_msr_kpi_icon fa fa-file-text-o"/><span class="o_msr_kpi_title">Invoiced (incl. VAT)</span></div>
-                        <div class="o_msr_kpi_value" t-esc="fmt(d.kpis.invoiced.value, 0)"/>
-                        <div class="o_msr_kpi_foot">
-                            <span t-att-class="deltaClass(d.kpis.invoiced.delta)" t-esc="deltaText(d.kpis.invoiced.delta)"/>
-                            <span class="o_msr_muted"><t t-esc="d.kpis.invoiced.count"/> invoices</span>
-                        </div>
-                    </div>
-                    <div class="o_msr_kpi o_msr_kpi_green">
-                        <div class="o_msr_kpi_head"><span class="o_msr_kpi_icon fa fa-percent"/><span class="o_msr_kpi_title">Collection Rate</span></div>
-                        <div class="o_msr_kpi_value">
-                            <t t-if="d.kpis.collection_rate.value !== null"><t t-esc="d.kpis.collection_rate.value"/>%</t>
-                            <t t-else="">–</t>
-                        </div>
-                        <div class="o_msr_kpi_foot">
-                            <span t-att-class="deltaClass(d.kpis.collection_rate.delta)" t-esc="deltaText(d.kpis.collection_rate.delta, ' pts')"/>
-                            <span class="o_msr_muted">collected ÷ invoiced</span>
-                        </div>
-                    </div>
-                    <div class="o_msr_kpi o_msr_kpi_orange" t-on-click="() => this.openKpi('expense')" role="button">
-                        <div class="o_msr_kpi_head"><span class="o_msr_kpi_icon fa fa-credit-card"/><span class="o_msr_kpi_title">Expenses</span></div>
-                        <div class="o_msr_kpi_value" t-esc="fmt(d.kpis.expense.value, 0)"/>
-                        <div class="o_msr_kpi_foot">
-                            <span t-att-class="deltaClass(d.kpis.expense.delta, true)" t-esc="deltaText(d.kpis.expense.delta)"/>
-                            <span class="o_msr_muted">prev <t t-esc="fmtShort(d.kpis.expense.prev)"/></span>
-                        </div>
-                    </div>
-                    <div t-attf-class="o_msr_kpi {{ d.kpis.net_profit.value >= 0 ? 'o_msr_kpi_green' : 'o_msr_kpi_red' }}">
-                        <div class="o_msr_kpi_head"><span class="o_msr_kpi_icon fa fa-trophy"/><span class="o_msr_kpi_title">Net Profit</span></div>
-                        <div class="o_msr_kpi_value" t-esc="fmt(d.kpis.net_profit.value, 0)"/>
-                        <div class="o_msr_kpi_foot">
-                            <span t-att-class="deltaClass(d.kpis.net_profit.delta)" t-esc="deltaText(d.kpis.net_profit.delta)"/>
-                            <span class="o_msr_muted" t-if="d.kpis.net_profit.margin !== null">margin <t t-esc="d.kpis.net_profit.margin"/>%</span>
-                        </div>
-                    </div>
-                    <div class="o_msr_kpi o_msr_kpi_amber" t-on-click="() => this.openKpi('receivable')" role="button">
-                        <div class="o_msr_kpi_head"><span class="o_msr_kpi_icon fa fa-hourglass-half"/><span class="o_msr_kpi_title">Outstanding Fees</span></div>
-                        <div class="o_msr_kpi_value" t-esc="fmt(d.kpis.receivable.value, 0)"/>
-                        <div class="o_msr_kpi_foot"><span class="o_msr_muted">as of <t t-esc="fmtDate(d.today)"/></span></div>
-                    </div>
-                    <div class="o_msr_kpi o_msr_kpi_red" t-on-click="() => this.openKpi('overdue')" role="button">
-                        <div class="o_msr_kpi_head"><span class="o_msr_kpi_icon fa fa-exclamation-circle"/><span class="o_msr_kpi_title">Overdue</span></div>
-                        <div class="o_msr_kpi_value" t-esc="fmt(d.kpis.overdue.value, 0)"/>
-                        <div class="o_msr_kpi_foot">
-                            <span class="o_msr_muted" t-if="d.kpis.overdue.share !== null"><t t-esc="d.kpis.overdue.share"/>% of outstanding</span>
-                        </div>
-                    </div>
-                    <div class="o_msr_kpi o_msr_kpi_navy" t-on-click="() => this.openKpi('cash')" role="button">
-                        <div class="o_msr_kpi_head"><span class="o_msr_kpi_icon fa fa-university"/><span class="o_msr_kpi_title">Bank &amp; Cash</span></div>
-                        <div class="o_msr_kpi_value" t-esc="fmt(d.kpis.cash.value, 0)"/>
-                        <div class="o_msr_kpi_foot"><span class="o_msr_muted">at <t t-esc="fmtDate(d.period.to)"/></span></div>
-                    </div>
+            <!-- scrolling content -->
+            <div class="o_msr_scroll">
+                <div t-if="state.error" class="alert alert-danger m-4" t-esc="state.error"/>
+                <div t-if="!state.data and state.loading" class="o_msr_loading">
+                    <span class="fa fa-circle-o-notch fa-spin fa-2x"/>
                 </div>
 
-                <!-- trend + aging -->
-                <div class="o_msr_row">
-                    <div class="o_msr_card o_msr_w8">
-                        <div class="o_msr_card_head">
-                            <h3>Revenue, Collections &amp; Expenses</h3>
-                            <span class="o_msr_muted">last 12 months</span>
-                        </div>
-                        <div class="o_msr_chart o_msr_chart_lg"><canvas t-ref="trendChart"/></div>
-                    </div>
-                    <div class="o_msr_card o_msr_w4">
-                        <div class="o_msr_card_head">
-                            <h3>Receivables Aging</h3>
-                            <span class="o_msr_muted" t-esc="fmtShort(agingTotal)"/>
-                        </div>
-                        <div class="o_msr_chart o_msr_chart_sm"><canvas t-ref="agingChart"/></div>
-                        <div class="o_msr_legend">
-                            <t t-foreach="d.aging" t-as="a" t-key="a.key">
-                                <div class="o_msr_legend_row" t-on-click="() => this.open(a.action)" role="button">
-                                    <span class="o_msr_dot" t-attf-style="background: {{ agingColor(a_index) }}"/>
-                                    <span class="o_msr_legend_label" t-esc="a.label"/>
-                                    <span class="o_msr_legend_pct"><t t-esc="agingPct(a.amount)"/>%</span>
-                                    <span class="o_msr_legend_amt" t-esc="fmt(a.amount, 0)"/>
-                                </div>
-                            </t>
-                        </div>
-                    </div>
-                </div>
+                <div t-if="state.data" t-attf-class="o_msr_body {{ state.loading ? 'o_msr_dim' : '' }}">
+                    <t t-set="d" t-value="state.data"/>
 
-                <!-- top overdue + fee types -->
-                <div class="o_msr_row">
-                    <div class="o_msr_card o_msr_w7">
-                        <div class="o_msr_card_head">
-                            <h3>Top Overdue Customers</h3>
-                            <span class="o_msr_muted">click a row to follow up</span>
-                        </div>
-                        <table class="o_msr_table" t-if="d.top_overdue.length">
-                            <thead>
-                                <tr><th>Customer</th><th class="text-end">Overdue</th><th class="text-center">Items</th><th>Oldest due</th><th class="text-end">Days</th></tr>
-                            </thead>
-                            <tbody>
-                                <t t-foreach="d.top_overdue" t-as="r" t-key="r_index">
-                                    <tr t-on-click="() => this.open(r.action)" role="button">
-                                        <td class="o_msr_strong" t-esc="r.partner"/>
-                                        <td class="text-end o_msr_num" t-esc="fmt(r.amount)"/>
-                                        <td class="text-center" t-esc="r.count"/>
-                                        <td t-esc="fmtDate(r.oldest)"/>
-                                        <td class="text-end">
-                                            <span t-attf-class="o_msr_badge {{ r.days > 90 ? 'o_msr_badge_red' : r.days > 30 ? 'o_msr_badge_amber' : 'o_msr_badge_green' }}" t-esc="r.days"/>
-                                        </td>
-                                    </tr>
-                                </t>
-                            </tbody>
-                        </table>
-                        <div t-else="" class="o_msr_empty"><span class="fa fa-check-circle me-2"/>No overdue receivables</div>
+                    <!-- performance -->
+                    <div class="o_msr_section_head">
+                        <h2>Financial performance</h2>
+                        <span class="o_msr_muted">selected period vs previous period · trend line = last 12 months</span>
                     </div>
-                    <div class="o_msr_card o_msr_w5">
-                        <div class="o_msr_card_head">
-                            <h3>Revenue by Fee Type</h3>
-                            <span class="o_msr_muted" t-esc="fmtShort(feeTotal)"/>
-                        </div>
-                        <div class="o_msr_fee_wrap" t-if="d.fees.length">
-                            <div class="o_msr_chart o_msr_chart_fee"><canvas t-ref="feeChart"/></div>
-                            <div class="o_msr_legend o_msr_legend_compact">
-                                <t t-foreach="d.fees" t-as="f" t-key="f_index">
-                                    <div class="o_msr_legend_row">
-                                        <span class="o_msr_dot" t-attf-style="background: {{ feeColor(f_index) }}"/>
-                                        <span class="o_msr_legend_label" t-esc="f.name"/>
-                                        <span class="o_msr_legend_amt" t-esc="fmtShort(f.amount)"/>
-                                    </div>
-                                </t>
-                            </div>
-                        </div>
-                        <div t-else="" class="o_msr_empty">No revenue in this period</div>
+                    <div class="o_msr_kpis">
+                        <t t-foreach="performanceKpis" t-as="kpi" t-key="kpi.key">
+                            <t t-call="msr_edupro_dashboard.Kpi"/>
+                        </t>
                     </div>
-                </div>
 
-                <!-- grade / cash / journal -->
-                <div class="o_msr_row">
-                    <div class="o_msr_card o_msr_w4">
-                        <div class="o_msr_card_head"><h3>Outstanding by Grade</h3><span class="o_msr_muted">receivable account</span></div>
-                        <div class="o_msr_bars">
-                            <t t-foreach="d.by_grade" t-as="g" t-key="g_index">
-                                <div class="o_msr_bar_row" t-on-click="() => this.open(g.action)" role="button">
-                                    <div class="o_msr_bar_label"><span t-esc="g.name"/><span class="o_msr_num" t-esc="fmtShort(g.amount)"/></div>
-                                    <div class="o_msr_bar_track"><div class="o_msr_bar_fill" t-attf-style="width: {{ gradePct(g.amount) }}%"/></div>
-                                </div>
-                            </t>
-                            <div t-if="!d.by_grade.length" class="o_msr_empty">Nothing outstanding</div>
-                        </div>
+                    <!-- position -->
+                    <div class="o_msr_section_head">
+                        <h2>Receivables &amp; cash position</h2>
+                        <span class="o_msr_muted">receivables as of <t t-esc="fmtDate(d.today)"/> · cash at <t t-esc="fmtDate(d.period.to)"/></span>
                     </div>
-                    <div class="o_msr_card o_msr_w4">
-                        <div class="o_msr_card_head"><h3>Bank &amp; Cash Balances</h3><span class="o_msr_muted" t-esc="fmtShort(d.kpis.cash.value)"/></div>
-                        <div class="o_msr_list">
-                            <t t-foreach="d.cash_rows" t-as="c" t-key="c_index">
-                                <div class="o_msr_list_row" t-on-click="() => this.open(c.action)" role="button">
-                                    <span class="fa fa-university o_msr_list_icon"/>
-                                    <span class="o_msr_list_label"><t t-esc="c.name"/><small class="o_msr_muted ms-1" t-esc="c.code"/></span>
-                                    <span t-attf-class="o_msr_num {{ c.amount &lt; 0 ? 'text-danger' : '' }}" t-esc="fmt(c.amount)"/>
-                                </div>
-                            </t>
-                        </div>
+                    <div class="o_msr_kpis">
+                        <t t-foreach="positionKpis" t-as="kpi" t-key="kpi.key">
+                            <t t-call="msr_edupro_dashboard.Kpi"/>
+                        </t>
                     </div>
-                    <div class="o_msr_card o_msr_w4">
-                        <div class="o_msr_card_head"><h3>Collections by Channel</h3><span class="o_msr_muted">this period</span></div>
-                        <div class="o_msr_list">
-                            <t t-foreach="d.by_journal" t-as="j" t-key="j_index">
-                                <div class="o_msr_list_row" t-on-click="() => this.open(j.action)" role="button">
-                                    <span class="fa fa-exchange o_msr_list_icon"/>
-                                    <span class="o_msr_list_label"><t t-esc="j.name"/><small class="o_msr_muted ms-1"><t t-esc="j.count"/> receipts</small></span>
-                                    <span class="o_msr_num" t-esc="fmt(j.amount)"/>
-                                </div>
-                            </t>
-                            <div t-if="!d.by_journal.length" class="o_msr_empty">No collections in this period</div>
-                        </div>
-                    </div>
-                </div>
 
-                <!-- accountant panel + students/assets -->
-                <div class="o_msr_row">
-                    <div class="o_msr_card o_msr_w8">
-                        <div class="o_msr_card_head">
-                            <h3><span class="fa fa-tasks me-2"/>Accountant Work Queue</h3>
-                            <span class="o_msr_lock">
-                                <span class="fa fa-lock me-1"/>Lock dates:
-                                fiscal <strong t-esc="d.lock.fiscal ? fmtDate(d.lock.fiscal) : 'none'"/>,
-                                tax <strong t-esc="d.lock.tax ? fmtDate(d.lock.tax) : 'none'"/>
-                            </span>
-                        </div>
-                        <div class="o_msr_tasks">
-                            <t t-foreach="d.checklist" t-as="c" t-key="c.key">
-                                <div t-attf-class="o_msr_task {{ c.count ? 'o_msr_task_todo' : 'o_msr_task_ok' }}" t-on-click="() => this.open(c.action)" role="button">
-                                    <span t-attf-class="fa {{ c.icon }} o_msr_task_icon"/>
-                                    <div class="o_msr_task_body">
-                                        <div class="o_msr_task_label" t-esc="c.label"/>
-                                        <div class="o_msr_task_amt" t-if="c.amount" t-esc="fmt(c.amount)"/>
-                                    </div>
-                                    <span class="o_msr_task_count" t-esc="c.count"/>
-                                </div>
-                            </t>
-                        </div>
-                    </div>
-                    <div class="o_msr_w4 o_msr_stack">
-                        <div class="o_msr_card" t-if="d.students">
-                            <div class="o_msr_card_head"><h3><span class="fa fa-graduation-cap me-2"/>Students</h3></div>
-                            <div class="o_msr_mini_kpis">
-                                <div role="button" t-on-click="() => this.open(d.students.action_active)">
-                                    <div class="o_msr_mini_val" t-esc="d.students.active"/><div class="o_msr_muted">active</div>
-                                </div>
-                                <div role="button" t-on-click="() => this.open(d.students.action_new)">
-                                    <div class="o_msr_mini_val" t-esc="d.students.new"/><div class="o_msr_muted">new admissions</div>
-                                </div>
+                    <!-- trend + aging -->
+                    <div class="o_msr_grid">
+                        <div class="o_msr_card o_msr_span8">
+                            <div class="o_msr_card_head">
                                 <div>
-                                    <div class="o_msr_mini_val" t-esc="d.students.total"/><div class="o_msr_muted">total records</div>
+                                    <h3>Revenue, collections and expenses</h3>
+                                    <div class="o_msr_muted">Monthly, <t t-esc="d.trend.labels[0]"/> – <t t-esc="d.trend.labels[d.trend.labels.length - 1]"/></div>
+                                </div>
+                                <div class="o_msr_legend_inline">
+                                    <span><i class="o_msr_swatch" t-attf-style="background: {{ colors.revenue }}"/>Revenue</span>
+                                    <span><i class="o_msr_swatch" t-attf-style="background: {{ colors.collections }}"/>Collections</span>
+                                    <span><i class="o_msr_swatch o_msr_swatch_line" t-attf-style="background: {{ colors.expense }}"/>Expenses</span>
                                 </div>
                             </div>
-                            <div class="o_msr_bars o_msr_bars_small">
-                                <t t-foreach="d.students.grades" t-as="g" t-key="g_index">
-                                    <div class="o_msr_bar_row">
-                                        <div class="o_msr_bar_label"><span t-esc="g.name"/><span t-esc="g.count"/></div>
-                                        <div class="o_msr_bar_track"><div class="o_msr_bar_fill o_msr_bar_teal" t-attf-style="width: {{ studentPct(g.count) }}%"/></div>
+                            <div class="o_msr_chart"><canvas t-ref="trendChart" aria-label="Monthly revenue, collections and expenses"/></div>
+                        </div>
+
+                        <div class="o_msr_card o_msr_span4">
+                            <div class="o_msr_card_head">
+                                <div>
+                                    <h3>Receivables aging</h3>
+                                    <div class="o_msr_muted">by due date, open invoices</div>
+                                </div>
+                                <span class="o_msr_head_total" t-esc="fmt(d.kpis.receivable.value, 0)"/>
+                            </div>
+                            <div class="o_msr_stackbar" role="img" aria-label="Aging distribution">
+                                <t t-foreach="d.aging" t-as="a" t-key="a.key">
+                                    <div t-if="a.amount > 0" class="o_msr_stackseg"
+                                         t-attf-style="flex-grow: {{ a.amount }}; background: {{ agingColor(a_index) }}"
+                                         t-att-title="a.label + ': ' + fmt(a.amount)"/>
+                                </t>
+                            </div>
+                            <table class="o_msr_table o_msr_table_compact">
+                                <tbody>
+                                    <t t-foreach="d.aging" t-as="a" t-key="a.key">
+                                        <tr class="o_msr_clickable" t-on-click="() => this.open(a.action)">
+                                            <td><i class="o_msr_swatch" t-attf-style="background: {{ agingColor(a_index) }}"/><t t-esc="a.label"/></td>
+                                            <td class="text-end o_msr_muted"><t t-esc="agingPct(a.amount)"/>%</td>
+                                            <td class="text-end o_msr_num o_msr_strong" t-esc="fmt(a.amount, 0)"/>
+                                        </tr>
+                                    </t>
+                                    <tr t-if="d.aging_credit.amount" class="o_msr_clickable o_msr_row_credit" t-on-click="() => this.open(d.aging_credit.action)">
+                                        <td><span class="fa fa-minus-circle me-2 o_msr_muted"/>Unapplied credits</td>
+                                        <td/>
+                                        <td class="text-end o_msr_num" t-esc="'−' + fmt(d.aging_credit.amount, 0)"/>
+                                    </tr>
+                                </tbody>
+                                <tfoot>
+                                    <tr>
+                                        <td>Net receivable</td><td/>
+                                        <td class="text-end o_msr_num" t-esc="fmt(d.kpis.receivable.net, 0)"/>
+                                    </tr>
+                                </tfoot>
+                            </table>
+                        </div>
+                    </div>
+
+                    <!-- overdue + fees -->
+                    <div class="o_msr_grid">
+                        <div class="o_msr_card o_msr_span7">
+                            <div class="o_msr_card_head">
+                                <div>
+                                    <h3>Top overdue customers</h3>
+                                    <div class="o_msr_muted">largest overdue balances · select a row to follow up</div>
+                                </div>
+                            </div>
+                            <table class="o_msr_table" t-if="d.top_overdue.length">
+                                <thead>
+                                    <tr><th>Customer</th><th class="text-end">Overdue</th><th class="text-end">Items</th><th>Oldest due</th><th class="text-end">Days</th></tr>
+                                </thead>
+                                <tbody>
+                                    <t t-foreach="d.top_overdue" t-as="r" t-key="r_index">
+                                        <tr class="o_msr_clickable" t-on-click="() => this.open(r.action)">
+                                            <td class="o_msr_strong o_msr_ellipsis" t-esc="r.partner" t-att-title="r.partner"/>
+                                            <td class="text-end o_msr_num" t-esc="fmt(r.amount)"/>
+                                            <td class="text-end" t-esc="r.count"/>
+                                            <td t-esc="fmtDate(r.oldest)"/>
+                                            <td class="text-end">
+                                                <span t-attf-class="o_msr_badge {{ r.days > 90 ? 'o_msr_badge_critical' : r.days > 30 ? 'o_msr_badge_warning' : 'o_msr_badge_neutral' }}" t-esc="r.days"/>
+                                            </td>
+                                        </tr>
+                                    </t>
+                                </tbody>
+                            </table>
+                            <div t-else="" class="o_msr_empty"><span class="fa fa-check-circle me-2"/>No overdue receivables</div>
+                        </div>
+
+                        <div class="o_msr_card o_msr_span5">
+                            <div class="o_msr_card_head">
+                                <div>
+                                    <h3>Revenue by fee type</h3>
+                                    <div class="o_msr_muted">income accounts, selected period</div>
+                                </div>
+                                <span class="o_msr_head_total" t-esc="fmtShort(feeTotal)"/>
+                            </div>
+                            <div class="o_msr_hbars" t-if="d.fees.length">
+                                <t t-foreach="d.fees" t-as="f" t-key="f_index">
+                                    <div class="o_msr_hbar">
+                                        <div class="o_msr_hbar_label">
+                                            <span class="o_msr_ellipsis" t-esc="f.name" t-att-title="f.name"/>
+                                            <span class="o_msr_num"><t t-esc="fmtShort(f.amount)"/><small class="o_msr_muted ms-2"><t t-esc="feePct(f.amount)"/>%</small></span>
+                                        </div>
+                                        <div class="o_msr_hbar_track"><div class="o_msr_hbar_fill" t-attf-style="width: {{ barPct(f.amount, feeMax) }}%"/></div>
                                     </div>
                                 </t>
                             </div>
+                            <div t-else="" class="o_msr_empty">No revenue in this period</div>
                         </div>
-                        <div class="o_msr_card" t-if="d.assets" t-on-click="() => this.open(d.assets.action)" role="button">
-                            <div class="o_msr_card_head"><h3><span class="fa fa-cubes me-2"/>Fixed Assets</h3><span class="o_msr_muted"><t t-esc="d.assets.count"/> open</span></div>
-                            <div class="o_msr_mini_kpis">
-                                <div><div class="o_msr_mini_val o_msr_mini_money" t-esc="fmtShort(d.assets.gross)"/><div class="o_msr_muted">gross value</div></div>
-                                <div><div class="o_msr_mini_val o_msr_mini_money" t-esc="fmtShort(d.assets.nbv)"/><div class="o_msr_muted">net book value</div></div>
-                                <div><div class="o_msr_mini_val o_msr_mini_money" t-esc="fmtShort(d.assets.due_amount)"/><div class="o_msr_muted">depreciation due this month</div></div>
+                    </div>
+
+                    <!-- grade / cash / journal -->
+                    <div class="o_msr_grid">
+                        <div class="o_msr_card o_msr_span4">
+                            <div class="o_msr_card_head">
+                                <div><h3>Outstanding by grade</h3><div class="o_msr_muted">by receivable account</div></div>
+                            </div>
+                            <div class="o_msr_hbars">
+                                <t t-foreach="d.by_grade" t-as="g" t-key="g_index">
+                                    <div class="o_msr_hbar o_msr_clickable" t-on-click="() => this.open(g.action)">
+                                        <div class="o_msr_hbar_label"><span class="o_msr_ellipsis" t-esc="g.name"/><span class="o_msr_num" t-esc="fmtShort(g.amount)"/></div>
+                                        <div class="o_msr_hbar_track"><div class="o_msr_hbar_fill" t-attf-style="width: {{ barPct(g.amount, gradeMax) }}%"/></div>
+                                    </div>
+                                </t>
+                                <div t-if="!d.by_grade.length" class="o_msr_empty">Nothing outstanding</div>
+                            </div>
+                        </div>
+                        <div class="o_msr_card o_msr_span4">
+                            <div class="o_msr_card_head">
+                                <div><h3>Bank and cash balances</h3><div class="o_msr_muted">at <t t-esc="fmtDate(d.period.to)"/></div></div>
+                                <span class="o_msr_head_total" t-esc="fmtShort(d.kpis.cash.value)"/>
+                            </div>
+                            <table class="o_msr_table o_msr_table_compact">
+                                <tbody>
+                                    <t t-foreach="d.cash_rows" t-as="c" t-key="c_index">
+                                        <tr class="o_msr_clickable" t-on-click="() => this.open(c.action)">
+                                            <td class="o_msr_ellipsis"><t t-esc="c.name"/><small class="o_msr_muted ms-2" t-esc="c.code"/></td>
+                                            <td t-attf-class="text-end o_msr_num {{ c.amount &lt; 0 ? 'text-danger' : '' }}" t-esc="fmt(c.amount)"/>
+                                        </tr>
+                                    </t>
+                                </tbody>
+                            </table>
+                        </div>
+                        <div class="o_msr_card o_msr_span4">
+                            <div class="o_msr_card_head">
+                                <div><h3>Collections by channel</h3><div class="o_msr_muted">customer receipts, selected period</div></div>
+                                <span class="o_msr_head_total" t-esc="fmtShort(d.kpis.collections.value)"/>
+                            </div>
+                            <table class="o_msr_table o_msr_table_compact" t-if="d.by_journal.length">
+                                <tbody>
+                                    <t t-foreach="d.by_journal" t-as="j" t-key="j_index">
+                                        <tr class="o_msr_clickable" t-on-click="() => this.open(j.action)">
+                                            <td class="o_msr_ellipsis"><t t-esc="j.name"/><small class="o_msr_muted ms-2"><t t-esc="j.count"/> receipts</small></td>
+                                            <td class="text-end o_msr_num" t-esc="fmt(j.amount)"/>
+                                        </tr>
+                                    </t>
+                                </tbody>
+                            </table>
+                            <div t-else="" class="o_msr_empty">No collections in this period</div>
+                        </div>
+                    </div>
+
+                    <!-- accountant + students/assets -->
+                    <div class="o_msr_section_head">
+                        <h2>Accounting operations</h2>
+                        <span class="o_msr_lock">
+                            <span class="fa fa-lock me-1"/>Lock dates: fiscal <strong t-esc="d.lock.fiscal ? fmtDate(d.lock.fiscal) : 'none'"/>
+                            · tax <strong t-esc="d.lock.tax ? fmtDate(d.lock.tax) : 'none'"/>
+                        </span>
+                    </div>
+                    <div class="o_msr_grid">
+                        <div class="o_msr_card o_msr_span8 o_msr_card_flush">
+                            <div class="o_msr_card_head o_msr_pad">
+                                <div><h3>Work queue</h3><div class="o_msr_muted">items needing an accountant's attention</div></div>
+                            </div>
+                            <table class="o_msr_table o_msr_queue">
+                                <tbody>
+                                    <t t-foreach="d.checklist" t-as="c" t-key="c.key">
+                                        <tr class="o_msr_clickable" t-on-click="() => this.open(c.action)">
+                                            <td class="o_msr_queue_icon"><span t-attf-class="fa {{ c.icon }}"/></td>
+                                            <td t-esc="c.label"/>
+                                            <td class="text-end o_msr_num o_msr_muted"><t t-if="c.amount" t-esc="fmt(c.amount)"/></td>
+                                            <td class="text-end o_msr_queue_count">
+                                                <span t-attf-class="o_msr_badge {{ c.count ? 'o_msr_badge_warning' : 'o_msr_badge_good' }}">
+                                                    <t t-if="c.count" t-esc="c.count"/>
+                                                    <span t-else="" class="fa fa-check"/>
+                                                </span>
+                                            </td>
+                                            <td class="o_msr_chev"><span class="fa fa-angle-right"/></td>
+                                        </tr>
+                                    </t>
+                                </tbody>
+                            </table>
+                        </div>
+                        <div class="o_msr_span4 o_msr_stack">
+                            <div class="o_msr_card" t-if="d.students">
+                                <div class="o_msr_card_head"><div><h3>Students</h3><div class="o_msr_muted">active by grade</div></div></div>
+                                <div class="o_msr_minis">
+                                    <div class="o_msr_clickable" t-on-click="() => this.open(d.students.action_active)">
+                                        <div class="o_msr_mini_val" t-esc="d.students.active"/><div class="o_msr_muted">Active</div>
+                                    </div>
+                                    <div class="o_msr_clickable" t-on-click="() => this.open(d.students.action_new)">
+                                        <div class="o_msr_mini_val" t-esc="d.students.new"/><div class="o_msr_muted">New in period</div>
+                                    </div>
+                                    <div>
+                                        <div class="o_msr_mini_val" t-esc="d.students.total"/><div class="o_msr_muted">All records</div>
+                                    </div>
+                                </div>
+                                <div class="o_msr_hbars o_msr_hbars_sm">
+                                    <t t-foreach="d.students.grades" t-as="g" t-key="g_index">
+                                        <div class="o_msr_hbar">
+                                            <div class="o_msr_hbar_label"><span class="o_msr_ellipsis" t-esc="g.name"/><span class="o_msr_num" t-esc="g.count"/></div>
+                                            <div class="o_msr_hbar_track"><div class="o_msr_hbar_fill" t-attf-style="width: {{ barPct(g.count, studentMax) }}%"/></div>
+                                        </div>
+                                    </t>
+                                </div>
+                            </div>
+                            <div class="o_msr_card o_msr_clickable" t-if="d.assets" t-on-click="() => this.open(d.assets.action)">
+                                <div class="o_msr_card_head"><div><h3>Fixed assets</h3><div class="o_msr_muted"><t t-esc="d.assets.count"/> running assets</div></div></div>
+                                <div class="o_msr_minis">
+                                    <div><div class="o_msr_mini_val" t-esc="fmtShort(d.assets.gross)"/><div class="o_msr_muted">Gross value</div></div>
+                                    <div><div class="o_msr_mini_val" t-esc="fmtShort(d.assets.nbv)"/><div class="o_msr_muted">Net book value</div></div>
+                                    <div><div class="o_msr_mini_val" t-esc="fmtShort(d.assets.due_amount)"/><div class="o_msr_muted">Due this month</div></div>
+                                </div>
                             </div>
                         </div>
                     </div>
-                </div>
 
-                <div class="o_msr_footnote">
-                    Posted entries only, in <t t-esc="d.currency.name"/>. Revenue and expenses are for the selected period; receivables are as of today; bank &amp; cash at the period end date. Click any figure to open the records behind it.
+                    <div class="o_msr_footnote">
+                        Posted entries only, in <t t-esc="d.currency.name"/>. Outstanding and overdue are open invoice balances; unapplied credits are shown separately.
+                        Select any figure to open the records behind it. Updated <t t-esc="state.loadedAt"/>.
+                    </div>
                 </div>
             </div>
         </div>

@@ -8,18 +8,9 @@ import { _t } from "@web/core/l10n/translation";
 
 const { DateTime } = luxon;
 
-const PALETTE = {
-    navy: "#1f3b63",
-    blue: "#2f6fb5",
-    teal: "#1aa39a",
-    green: "#2e9e5b",
-    amber: "#e3a21a",
-    orange: "#e5733a",
-    red: "#d14545",
-    grey: "#9aa5b1",
-};
-const FEE_COLORS = ["#2f6fb5", "#1aa39a", "#e3a21a", "#7b61c4", "#e5733a", "#2e9e5b", "#d14545", "#4fa3d1", "#9aa5b1"];
-const AGING_COLORS = ["#2e9e5b", "#e3a21a", "#e5733a", "#d1593a", "#b02e2e"];
+// categorical slots 1-3 (validated CVD-safe set); status colours for aging
+const COLORS = { revenue: "#257de0", expense: "#f47230", collections: "#00b894" };
+const AGING_COLORS = ["#0aac23", "#fbb315", "#f18a59", "#dc3c3d", "#a8282a"];
 
 export class ManagementDashboard extends Component {
     static template = "msr_edupro_dashboard.Dashboard";
@@ -46,8 +37,7 @@ export class ManagementDashboard extends Component {
             error: false,
         });
         this.trendRef = useRef("trendChart");
-        this.agingRef = useRef("agingChart");
-        this.feeRef = useRef("feeChart");
+        this.colors = COLORS;
         this.charts = [];
 
         onWillStart(async () => {
@@ -119,6 +109,7 @@ export class ManagementDashboard extends Component {
                 this.state.dateFrom,
                 this.state.dateTo,
             ]);
+            this.state.loadedAt = DateTime.local().toFormat("dd LLL yyyy, HH:mm");
         } catch (e) {
             this.state.error = (e && e.data && e.data.message) || String(e);
         } finally {
@@ -205,8 +196,13 @@ export class ManagementDashboard extends Component {
         return (this.state.data ? this.state.data.fees : []).reduce((a, b) => a + b.amount, 0);
     }
 
-    feeColor(index) {
-        return FEE_COLORS[index % FEE_COLORS.length];
+    get feeMax() {
+        return (this.state.data ? this.state.data.fees : []).reduce((a, b) => Math.max(a, b.amount), 0) || 1;
+    }
+
+    feePct(amount) {
+        const t = this.feeTotal;
+        return t ? Math.round((amount / t) * 1000) / 10 : 0;
     }
 
     get gradeMax() {
@@ -214,17 +210,73 @@ export class ManagementDashboard extends Component {
         return rows.reduce((a, b) => Math.max(a, b.amount), 0) || 1;
     }
 
-    gradePct(amount) {
-        return Math.max(2, Math.round((amount / this.gradeMax) * 1000) / 10);
-    }
-
-    studentPct(count) {
-        return Math.round((count / this.studentMax) * 1000) / 10;
-    }
-
     get studentMax() {
         const s = this.state.data && this.state.data.students;
         return s ? s.grades.reduce((a, b) => Math.max(a, b.count), 0) || 1 : 1;
+    }
+
+    barPct(value, max) {
+        return Math.max(1.5, Math.min(100, Math.round((value / (max || 1)) * 1000) / 10));
+    }
+
+    fmtDateTime(s) {
+        return s ? DateTime.fromSQL(s).toFormat("dd LLL yyyy, HH:mm") : "";
+    }
+
+    sparkPath(values) {
+        const v = (values || []).map((x) => Number(x || 0));
+        if (v.length < 2) {
+            return "";
+        }
+        const min = Math.min(...v);
+        const max = Math.max(...v);
+        const range = max - min || 1;
+        const step = 100 / (v.length - 1);
+        return v
+            .map((x, i) => `${i ? "L" : "M"}${(i * step).toFixed(2)},${(22 - ((x - min) / range) * 20).toFixed(2)}`)
+            .join(" ");
+    }
+
+    get performanceKpis() {
+        const d = this.state.data;
+        const k = d.kpis;
+        const t = d.trend;
+        const net = t.revenue.map((r, i) => r - t.expense[i]);
+        return [
+            { key: "rev", label: _t("Revenue"), value: this.fmt(k.revenue.value, 0), delta: k.revenue.delta,
+              sub: `${_t("prev")} ${this.fmtShort(k.revenue.prev)}`, spark: t.revenue, color: COLORS.revenue, click: "revenue",
+              hint: _t("Income accounts, posted entries, excluding VAT") },
+            { key: "exp", label: _t("Expenses"), value: this.fmt(k.expense.value, 0), delta: k.expense.delta, inverse: true,
+              sub: `${_t("prev")} ${this.fmtShort(k.expense.prev)}`, spark: t.expense, color: COLORS.expense, click: "expense",
+              hint: _t("Expense accounts, posted entries") },
+            { key: "net", label: _t("Net profit"), value: this.fmt(k.net_profit.value, 0), delta: k.net_profit.delta,
+              tone: k.net_profit.value < 0 ? "bad" : "",
+              sub: k.net_profit.margin !== null ? `${_t("margin")} ${k.net_profit.margin}%` : "", spark: net, color: "#191919",
+              hint: _t("Revenue minus expenses") },
+            { key: "col", label: _t("Collections"), value: this.fmt(k.collections.value, 0), delta: k.collections.delta,
+              sub: `${_t("prev")} ${this.fmtShort(k.collections.prev)}`, spark: t.collections, color: COLORS.collections,
+              click: "collections", hint: _t("Posted customer receipts") },
+        ];
+    }
+
+    get positionKpis() {
+        const k = this.state.data.kpis;
+        return [
+            { key: "rec", label: _t("Outstanding fees"), value: this.fmt(k.receivable.value, 0), click: "receivable",
+              sub: k.receivable.credits ? `${_t("net of credits")} ${this.fmtShort(k.receivable.net)}` : _t("open invoices"),
+              hint: _t("Open customer invoice balances, before unapplied credits") },
+            { key: "ovd", label: _t("Overdue"), value: this.fmt(k.overdue.value, 0), click: "overdue",
+              tone: k.overdue.value > 0 ? "bad" : "",
+              sub: k.overdue.share !== null ? `${k.overdue.share}% ${_t("of outstanding")} · ${k.overdue.customers} ${_t("customers")}` : "",
+              hint: _t("Open balances past their due date") },
+            { key: "rate", label: _t("Collection rate"),
+              value: k.collection_rate.value !== null ? `${k.collection_rate.value}%` : "–",
+              delta: k.collection_rate.delta, unit: _t(" pts"), click: "invoiced",
+              sub: `${_t("of")} ${this.fmtShort(k.invoiced.value)} ${_t("invoiced")} (${k.invoiced.count})`,
+              hint: _t("Collections ÷ invoiced amount (incl. VAT) in the period") },
+            { key: "cash", label: _t("Bank & cash"), value: this.fmt(k.cash.value, 0), click: "cash",
+              sub: `${_t("at")} ${this.fmtDate(this.state.data.period.to)}`, hint: _t("Balance of bank and cash accounts") },
+        ];
     }
 
     // ------------------------------------------------------------------
@@ -262,91 +314,52 @@ export class ManagementDashboard extends Component {
     renderCharts() {
         this.destroyCharts();
         const d = this.state.data;
-        if (!d || !window.Chart) {
+        if (!d || !window.Chart || !this.trendRef.el) {
             return;
         }
-        const money = (v) => this.fmtShort(v);
-        const tooltipMoney = (ctx) => `${ctx.dataset.label || ctx.label}: ${this.fmt(ctx.parsed.y !== undefined ? ctx.parsed.y : ctx.parsed)}`;
-
-        if (this.trendRef.el) {
-            this.charts.push(
-                new window.Chart(this.trendRef.el, {
-                    type: "bar",
-                    data: {
-                        labels: d.trend.labels,
-                        datasets: [
-                            { label: _t("Revenue"), data: d.trend.revenue, backgroundColor: PALETTE.blue, borderRadius: 4, order: 2 },
-                            { label: _t("Collections"), data: d.trend.collections, backgroundColor: PALETTE.teal, borderRadius: 4, order: 3 },
-                            {
-                                label: _t("Expenses"),
-                                data: d.trend.expense,
-                                type: "line",
-                                borderColor: PALETTE.orange,
-                                backgroundColor: PALETTE.orange,
-                                tension: 0.3,
-                                pointRadius: 3,
-                                order: 1,
+        const ink2 = "#666666";
+        this.charts.push(
+            new window.Chart(this.trendRef.el, {
+                type: "bar",
+                data: {
+                    labels: d.trend.labels.map((l) => l.replace(/ (\d{2})(\d{2})$/, " $2")),
+                    datasets: [
+                        { label: _t("Revenue"), data: d.trend.revenue, backgroundColor: COLORS.revenue,
+                          borderRadius: { topLeft: 4, topRight: 4 }, borderSkipped: "bottom",
+                          maxBarThickness: 18, categoryPercentage: 0.7, barPercentage: 0.9, order: 2 },
+                        { label: _t("Collections"), data: d.trend.collections, backgroundColor: COLORS.collections,
+                          borderRadius: { topLeft: 4, topRight: 4 }, borderSkipped: "bottom",
+                          maxBarThickness: 18, categoryPercentage: 0.7, barPercentage: 0.9, order: 3 },
+                        { label: _t("Expenses"), data: d.trend.expense, type: "line", borderColor: COLORS.expense,
+                          backgroundColor: COLORS.expense, borderWidth: 2, tension: 0, pointRadius: 4,
+                          pointBorderColor: "#fff", pointBorderWidth: 2, pointHoverRadius: 6, order: 1 },
+                    ],
+                },
+                options: {
+                    maintainAspectRatio: false,
+                    interaction: { mode: "index", intersect: false },
+                    plugins: {
+                        legend: { display: false },
+                        tooltip: {
+                            backgroundColor: "#191919", padding: 10, boxPadding: 4, usePointStyle: true,
+                            callbacks: {
+                                label: (ctx) => ` ${ctx.dataset.label}: ${this.fmt(ctx.parsed.y, 0)}`,
+                                footer: (items) => {
+                                    const i = items[0].dataIndex;
+                                    return `${_t("Net")}: ${this.fmt(d.trend.revenue[i] - d.trend.expense[i], 0)}`;
+                                },
                             },
-                        ],
-                    },
-                    options: {
-                        maintainAspectRatio: false,
-                        interaction: { mode: "index", intersect: false },
-                        plugins: {
-                            legend: { position: "top", align: "end", labels: { boxWidth: 12, usePointStyle: true } },
-                            tooltip: { callbacks: { label: tooltipMoney } },
-                        },
-                        scales: {
-                            x: { grid: { display: false } },
-                            y: { ticks: { callback: money }, grid: { color: "rgba(0,0,0,0.05)" } },
                         },
                     },
-                })
-            );
-        }
-        if (this.agingRef.el) {
-            this.charts.push(
-                new window.Chart(this.agingRef.el, {
-                    type: "doughnut",
-                    data: {
-                        labels: d.aging.map((a) => a.label),
-                        datasets: [{ data: d.aging.map((a) => a.amount), backgroundColor: AGING_COLORS, borderWidth: 2 }],
+                    scales: {
+                        x: { grid: { display: false }, border: { color: "#d9d9d9" }, ticks: { color: ink2 } },
+                        y: { beginAtZero: true, border: { display: false }, grid: { color: "#efefef" },
+                             ticks: { color: ink2, maxTicksLimit: 6, callback: (v) => this.fmtShort(v) } },
                     },
-                    options: {
-                        maintainAspectRatio: false,
-                        cutout: "68%",
-                        plugins: {
-                            legend: { display: false },
-                            tooltip: { callbacks: { label: (ctx) => `${ctx.label}: ${this.fmt(ctx.parsed)}` } },
-                        },
-                        onClick: (evt, els) => {
-                            if (els.length) {
-                                this.open(d.aging[els[0].index].action);
-                            }
-                        },
-                    },
-                })
-            );
-        }
-        if (this.feeRef.el && d.fees.length) {
-            this.charts.push(
-                new window.Chart(this.feeRef.el, {
-                    type: "doughnut",
-                    data: {
-                        labels: d.fees.map((f) => f.name),
-                        datasets: [{ data: d.fees.map((f) => f.amount), backgroundColor: FEE_COLORS, borderWidth: 2 }],
-                    },
-                    options: {
-                        maintainAspectRatio: false,
-                        cutout: "62%",
-                        plugins: {
-                            legend: { display: false },
-                            tooltip: { callbacks: { label: (ctx) => `${ctx.label}: ${this.fmt(ctx.parsed)}` } },
-                        },
-                    },
-                })
-            );
-        }
+                    onClick: () => {},
+                },
+            })
+        );
     }
 }
 

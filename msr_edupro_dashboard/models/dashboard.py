@@ -75,8 +75,10 @@ class ManagementDashboard(models.AbstractModel):
         invoiced = self._sum("account.move", inv_dom + period(date_from, date_to, "invoice_date"), "amount_total_signed")
         invoiced_prev = self._sum("account.move", inv_dom + period(prev_from, prev_to, "invoice_date"), "amount_total_signed")
         invoice_count = self._count("account.move", inv_dom + [("move_type", "=", "out_invoice")] + period(date_from, date_to, "invoice_date"))
-        receivable = self._sum("account.move.line", rec_dom, "amount_residual")
+        receivable = self._sum("account.move.line", rec_dom + [("amount_residual", ">", 0)], "amount_residual")
+        credits = -self._sum("account.move.line", rec_dom + [("amount_residual", "<", 0)], "amount_residual")
         overdue = self._sum("account.move.line", overdue_dom, "amount_residual")
+        overdue_count = len(self.env["account.move.line"]._read_group(overdue_dom, ["partner_id"], ["__count"]))
         cash = self._sum("account.move.line", cash_dom, "balance")
         net_profit = revenue - expense
         net_profit_prev = revenue_prev - expense_prev
@@ -93,8 +95,9 @@ class ManagementDashboard(models.AbstractModel):
             "expense": {"value": expense, "prev": expense_prev, "delta": self._pct(expense, expense_prev)},
             "net_profit": {"value": net_profit, "prev": net_profit_prev, "delta": self._pct(net_profit, net_profit_prev),
                            "margin": round(net_profit / revenue * 100.0, 1) if revenue else None},
-            "receivable": {"value": receivable},
-            "overdue": {"value": overdue, "share": round(overdue / receivable * 100.0, 1) if receivable else None},
+            "receivable": {"value": receivable, "credits": credits, "net": receivable - credits},
+            "overdue": {"value": overdue, "customers": overdue_count,
+                        "share": round(overdue / receivable * 100.0, 1) if receivable else None},
             "cash": {"value": cash},
         }
 
@@ -131,7 +134,7 @@ class ManagementDashboard(models.AbstractModel):
             ("d90p", _("90+ days")),
         ]
         aging = {k: 0.0 for k, _l in buckets}
-        for due, total in self.env["account.move.line"]._read_group(rec_dom, ["date_maturity:day"], ["amount_residual:sum"]):
+        for due, total in self.env["account.move.line"]._read_group(rec_dom + [("amount_residual", ">", 0)], ["date_maturity:day"], ["amount_residual:sum"]):
             due = fields.Date.to_date(due) if due else today
             days = (today - due).days
             key = "not_due" if days <= 0 else "d30" if days <= 30 else "d60" if days <= 60 else "d90" if days <= 90 else "d90p"
@@ -141,18 +144,24 @@ class ManagementDashboard(models.AbstractModel):
         def ago(days):
             return fields.Date.to_string(today - timedelta(days=days))
 
+        rec_pos = rec_dom + [("amount_residual", ">", 0)]
         aging_domains = {
-            "not_due": rec_dom + ["|", ("date_maturity", ">=", today_s), ("date_maturity", "=", False)],
-            "d30": rec_dom + [("date_maturity", "<", today_s), ("date_maturity", ">=", ago(30))],
-            "d60": rec_dom + [("date_maturity", "<", ago(30)), ("date_maturity", ">=", ago(60))],
-            "d90": rec_dom + [("date_maturity", "<", ago(60)), ("date_maturity", ">=", ago(90))],
-            "d90p": rec_dom + [("date_maturity", "<", ago(90))],
+            "not_due": rec_pos + ["|", ("date_maturity", ">=", today_s), ("date_maturity", "=", False)],
+            "d30": rec_pos + [("date_maturity", "<", today_s), ("date_maturity", ">=", ago(30))],
+            "d60": rec_pos + [("date_maturity", "<", ago(30)), ("date_maturity", ">=", ago(60))],
+            "d90": rec_pos + [("date_maturity", "<", ago(60)), ("date_maturity", ">=", ago(90))],
+            "d90p": rec_pos + [("date_maturity", "<", ago(90))],
         }
         aging_out = [
             {"key": k, "label": label, "amount": round(aging[k], 2),
              "action": self._act(_("Receivables: %s", label), "account.move.line", aging_domains[k])}
             for k, label in buckets
         ]
+        aging_credit = {
+            "amount": round(credits, 2),
+            "action": self._act(_("Unapplied customer credits"), "account.move.line",
+                                rec_dom + [("amount_residual", "<", 0)], context={"group_by": ["partner_id"]}),
+        }
 
         # ---------------- revenue by fee type ----------------
         fee_rows = self.env["account.move.line"]._read_group(
@@ -184,9 +193,9 @@ class ManagementDashboard(models.AbstractModel):
         # ---------------- outstanding by receivable account (grade) ----------------
         by_grade = [
             {"name": acc.name, "code": acc.code, "amount": round(total or 0.0, 2),
-             "action": self._act(_("Outstanding: %s", acc.name), "account.move.line", rec_dom + [("account_id", "=", acc.id)])}
+             "action": self._act(_("Outstanding: %s", acc.name), "account.move.line", rec_pos + [("account_id", "=", acc.id)])}
             for acc, total in self.env["account.move.line"]._read_group(
-                rec_dom, ["account_id"], ["amount_residual:sum"], order="amount_residual:sum desc")
+                rec_pos, ["account_id"], ["amount_residual:sum"], order="amount_residual:sum desc")
             if total and abs(total) >= 0.01
         ]
 
@@ -293,7 +302,7 @@ class ManagementDashboard(models.AbstractModel):
                                  views=("pivot", "list"), context={"pivot_row_groupby": ["account_id"], "pivot_measures": ["balance"]}),
             "collections": self._act(_("Collections"), "account.payment", pay_dom + period(date_from, date_to)),
             "invoiced": self._act(_("Invoices"), "account.move", inv_dom + period(date_from, date_to, "invoice_date")),
-            "receivable": self._act(_("Outstanding receivables"), "account.move.line", rec_dom,
+            "receivable": self._act(_("Outstanding receivables"), "account.move.line", rec_dom + [("amount_residual", ">", 0)],
                                     context={"group_by": ["partner_id"]}),
             "overdue": self._act(_("Overdue receivables"), "account.move.line", overdue_dom,
                                  context={"group_by": ["partner_id"]}),
@@ -307,9 +316,11 @@ class ManagementDashboard(models.AbstractModel):
             "period": {"from": fields.Date.to_string(date_from), "to": fields.Date.to_string(date_to),
                        "prev_from": fields.Date.to_string(prev_from), "prev_to": fields.Date.to_string(prev_to)},
             "today": today_s,
+            "generated": fields.Datetime.to_string(fields.Datetime.context_timestamp(self, fields.Datetime.now())),
             "kpis": kpis,
             "trend": trend,
             "aging": aging_out,
+            "aging_credit": aging_credit,
             "fees": top_fees,
             "top_overdue": top_overdue,
             "by_grade": by_grade,
