@@ -1,0 +1,35 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="view_move_form" model="ir.ui.view">
+        <field name="name">account.move.form.inherit.msr.discount.amount</field>
+        <field name="model">account.move</field>
+        <field name="inherit_id" ref="account.view_move_form"/>
+        <field name="arch" type="xml">
+            <xpath expr="//field[@name='invoice_line_ids']/tree/field[@name='discount']" position="attributes">
+                <attribute name="digits">[16, 2]</attribute>
+                <attribute name="optional">show</attribute>
+                <attribute name="groups">product.group_discount_per_so_line</attribute>
+            </xpath>
+            <xpath expr="//field[@name='invoice_line_ids']/tree/field[@name='discount']" position="after">
+                <field name="discount_amount" optional="show" groups="product.group_discount_per_so_line"/>
+                <field name="discount_fixed" column_invisible="True"/>
+                <field name="discount_fixed_amount" column_invisible="True"/>
+            </xpath>
+            <xpath expr="//field[@name='invoice_line_ids']/form//field[@name='discount']" position="attributes">
+                <attribute name="digits">[16, 2]</attribute>
+            </xpath>
+            <xpath expr="//field[@name='invoice_line_ids']/form//field[@name='discount']" position="after">
+                <field name="discount_amount"/>
+                <field name="discount_fixed" invisible="1"/>
+                <field name="discount_fixed_amount" invisible="1"/>
+            </xpath>
+            <xpath expr="//page[@id='invoice_tab']/field[@name='invoice_line_ids']" position="after">
+                <div class="float-end d-flex gap-1 mb-2 ms-1" name="msr_discount_button">
+                    <button string="Discount" name="action_msr_open_discount_wizard" type="object"
+                            class="btn btn-secondary" groups="product.group_discount_per_so_line"
+                            invisible="state != 'draft' or move_type not in ('out_invoice', 'out_receipt')"/>
+                </div>
+            </xpath>
+        </field>
+    </record>
+</odoo>

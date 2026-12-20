@@ -1,0 +1,45 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <!-- Invoice: percentage with 2 decimals, and the amount beside it -->
+    <template id="report_invoice_document" inherit_id="account.report_invoice_document">
+        <xpath expr="//td[@name='td_discount']/span" position="attributes">
+            <attribute name="t-options">{'widget': 'float', 'precision': 2}</attribute>
+            <attribute name="t-if">line.discount</attribute>
+        </xpath>
+        <xpath expr="//th[@name='th_discount']" position="after">
+            <th name="th_discount_amount" t-if="display_discount" class="text-end">Disc. Amount</th>
+        </xpath>
+        <xpath expr="//td[@name='td_discount']" position="after">
+            <td name="td_discount_amount" t-if="display_discount" class="text-end">
+                <span t-if="line.discount_amount" class="text-nowrap" t-field="line.discount_amount"/>
+            </td>
+        </xpath>
+    </template>
+
+    <!-- Quotation and order -->
+    <template id="report_saleorder_document" inherit_id="sale.report_saleorder_document">
+        <xpath expr="//td[@t-if='display_discount']/span" position="attributes">
+            <attribute name="t-options">{'widget': 'float', 'precision': 2}</attribute>
+        </xpath>
+        <xpath expr="//th[@name='th_discount']" position="after">
+            <th name="th_discount_amount" t-if="display_discount" class="text-end">Disc. Amount</th>
+        </xpath>
+        <xpath expr="//td[@t-if='display_discount']" position="after">
+            <td name="td_discount_amount" t-if="display_discount" class="text-end">
+                <span t-if="line.discount_amount" class="text-nowrap" t-field="line.discount_amount"/>
+            </td>
+        </xpath>
+    </template>
+
+    <!-- Total discount first in the totals, so it reads before the untaxed amount, taxes and total.
+         Invoices and sales orders only: purchase orders use the same template. -->
+    <template id="document_tax_totals_template" inherit_id="account.document_tax_totals_template">
+        <xpath expr="//t[@t-as='subtotal']" position="before">
+            <t t-set="msr_document" t-value="o if o and 'msr_total_discount' in o._fields else (doc if doc and 'msr_total_discount' in doc._fields else False)"/>
+            <tr t-if="msr_document and not msr_document.currency_id.is_zero(msr_document.msr_total_discount)" class="o_msr_total_discount">
+                <td>Total Discount</td>
+                <td class="text-end"><span t-field="msr_document.msr_total_discount"/></td>
+            </tr>
+        </xpath>
+    </template>
+</odoo>

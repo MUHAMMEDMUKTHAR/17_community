@@ -1,0 +1,27 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="view_order_form" model="ir.ui.view">
+        <field name="name">sale.order.form.inherit.msr.discount.amount</field>
+        <field name="model">sale.order</field>
+        <field name="inherit_id" ref="sale.view_order_form"/>
+        <field name="arch" type="xml">
+            <xpath expr="//field[@name='order_line']/tree/field[@name='discount']" position="attributes">
+                <attribute name="digits">[16, 2]</attribute>
+            </xpath>
+            <xpath expr="//field[@name='order_line']/tree/field[@name='discount']" position="after">
+                <field name="discount_amount" groups="product.group_discount_per_so_line" optional="show"
+                       readonly="is_downpayment or display_type or not product_id"/>
+                <field name="discount_fixed" column_invisible="True"/>
+                <field name="discount_fixed_amount" column_invisible="True"/>
+            </xpath>
+            <xpath expr="//field[@name='order_line']/form//div[@name='discount']" position="replace">
+                <div name="discount">
+                    <field name="discount" class="oe_inline" digits="[16, 2]"/> %
+                </div>
+                <field name="discount_amount"/>
+                <field name="discount_fixed" invisible="1"/>
+                <field name="discount_fixed_amount" invisible="1"/>
+            </xpath>
+        </field>
+    </record>
+</odoo>
