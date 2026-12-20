@@ -1,0 +1,24 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <template id="report_invoice_document_student" inherit_id="account.report_invoice_document">
+        <xpath expr="//div[@id='informations']" position="after">
+            <t t-set="edupro_student" t-value="o.sudo().student_id"/>
+            <div t-if="edupro_student" id="edupro_student_info" class="mb-3">
+                <strong>Student:</strong> <span t-out="edupro_student.name"/>
+                <span class="ms-4"><strong>Student ID:</strong> <span t-out="edupro_student.student_code"/></span>
+                <span t-if="edupro_student.grade_id" class="ms-4"><strong>Grade:</strong> <span t-out="edupro_student.grade_id.name"/></span>
+            </div>
+        </xpath>
+    </template>
+
+    <template id="arabic_english_invoice_student" inherit_id="l10n_gcc_invoice.arabic_english_invoice">
+        <xpath expr="//div[@id='informations']" position="after">
+            <t t-set="edupro_student" t-value="o.sudo().student_id"/>
+            <div t-if="edupro_student" id="edupro_student_info" class="mb-3">
+                <strong>Student / الطالب:</strong> <span t-out="edupro_student.name"/>
+                <span class="ms-4"><strong>Student ID / رقم الطالب:</strong> <span t-out="edupro_student.student_code"/></span>
+                <span t-if="edupro_student.grade_id" class="ms-4"><strong>Grade / الصف:</strong> <span t-out="edupro_student.grade_id.name"/></span>
+            </div>
+        </xpath>
+    </template>
+</odoo>

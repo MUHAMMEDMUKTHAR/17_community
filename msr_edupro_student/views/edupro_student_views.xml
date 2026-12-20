@@ -1,0 +1,121 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="edupro_student_view_tree" model="ir.ui.view">
+        <field name="name">edupro.student.tree</field>
+        <field name="model">edupro.student</field>
+        <field name="arch" type="xml">
+            <tree>
+                <field name="student_code"/>
+                <field name="name"/>
+                <field name="parent_id"/>
+                <field name="parent_phone" optional="show"/>
+                <field name="grade_id"/>
+                <field name="course" optional="hide"/>
+                <field name="batch" optional="hide"/>
+                <field name="academic_year" optional="show"/>
+                <field name="amount_due" sum="Total Due" optional="show"/>
+                <field name="company_id" groups="base.group_multi_company" optional="show"/>
+                <field name="state" widget="badge"
+                       decoration-success="state == 'active'"
+                       decoration-info="state == 'draft'"
+                       decoration-muted="state in ('completed', 'withdrawn', 'inactive')"/>
+            </tree>
+        </field>
+    </record>
+
+    <record id="edupro_student_view_form" model="ir.ui.view">
+        <field name="name">edupro.student.form</field>
+        <field name="model">edupro.student</field>
+        <field name="arch" type="xml">
+            <form string="Student">
+                <header>
+                    <button name="action_set_active" type="object" string="Activate" class="oe_highlight"
+                            invisible="state != 'draft'"/>
+                    <field name="state" widget="statusbar" options="{'clickable': '1'}"
+                           statusbar_visible="draft,active,completed"/>
+                </header>
+                <sheet>
+                    <div class="oe_button_box" name="button_box">
+                        <button name="action_view_invoices" type="object" class="oe_stat_button" icon="fa-pencil-square-o">
+                            <field name="invoice_count" widget="statinfo" string="Invoices"/>
+                        </button>
+                        <button name="action_view_invoices" type="object" class="oe_stat_button" icon="fa-money">
+                            <field name="amount_due" widget="statinfo" string="Due"/>
+                        </button>
+                    </div>
+                    <widget name="web_ribbon" title="Archived" bg_color="text-bg-danger" invisible="active"/>
+                    <field name="active" invisible="1"/>
+                    <field name="currency_id" invisible="1"/>
+                    <field name="company_id" invisible="1"/>
+                    <div class="oe_title">
+                        <label for="name"/>
+                        <h1><field name="name" placeholder="Student Name"/></h1>
+                        <label for="student_code"/>
+                        <h3><field name="student_code" placeholder="Student ID"/></h3>
+                    </div>
+                    <group>
+                        <group string="Parent / Guardian">
+                            <field name="parent_id" options="{'no_quick_create': True}"/>
+                            <field name="parent_email" widget="email"/>
+                            <field name="parent_phone" widget="phone"/>
+                            <field name="legacy_partner_id"/>
+                        </group>
+                        <group string="Academic">
+                            <field name="grade_id"/>
+                            <field name="course"/>
+                            <field name="batch"/>
+                            <field name="academic_year" placeholder="e.g. 2026-2027"/>
+                            <field name="admission_date"/>
+                            <field name="company_id" groups="base.group_multi_company" readonly="0"/>
+                        </group>
+                    </group>
+                    <group string="Notes">
+                        <field name="notes" nolabel="1" colspan="2" placeholder="Internal notes..."/>
+                    </group>
+                </sheet>
+                <div class="oe_chatter">
+                    <field name="message_follower_ids"/>
+                    <field name="activity_ids"/>
+                    <field name="message_ids"/>
+                </div>
+            </form>
+        </field>
+    </record>
+
+    <record id="edupro_student_view_search" model="ir.ui.view">
+        <field name="name">edupro.student.search</field>
+        <field name="model">edupro.student</field>
+        <field name="arch" type="xml">
+            <search>
+                <field name="name" filter_domain="['|', ('name', 'ilike', self), ('student_code', 'ilike', self)]"/>
+                <field name="parent_id"/>
+                <field name="grade_id"/>
+                <field name="academic_year"/>
+                <filter name="filter_active" string="Active" domain="[('state', '=', 'active')]"/>
+                <filter name="filter_draft" string="Draft" domain="[('state', '=', 'draft')]"/>
+                <separator/>
+                <filter name="filter_due" string="With Amount Due" domain="[('invoice_ids.amount_residual', '>', 0)]"/>
+                <separator/>
+                <filter name="archived" string="Archived" domain="[('active', '=', False)]"/>
+                <group expand="0" string="Group By">
+                    <filter name="group_grade" string="Grade" context="{'group_by': 'grade_id'}"/>
+                    <filter name="group_state" string="Enrollment Status" context="{'group_by': 'state'}"/>
+                    <filter name="group_year" string="Academic Year" context="{'group_by': 'academic_year'}"/>
+                    <filter name="group_company" string="Company" context="{'group_by': 'company_id'}"
+                            groups="base.group_multi_company"/>
+                </group>
+            </search>
+        </field>
+    </record>
+
+    <record id="edupro_student_action" model="ir.actions.act_window">
+        <field name="name">Students</field>
+        <field name="res_model">edupro.student</field>
+        <field name="view_mode">tree,form</field>
+        <field name="context">{'search_default_filter_active': 1}</field>
+        <field name="help" type="html">
+            <p class="o_view_nocontent_smiling_face">Create the first student</p>
+            <p>Link each student to a parent / guardian; invoices can then be issued per student.</p>
+        </field>
+    </record>
+</odoo>

@@ -1,0 +1,6 @@
+id,name,model_id:id,group_id:id,perm_read,perm_write,perm_create,perm_unlink
+access_edupro_student_user,edupro.student user,model_edupro_student,group_student_user,1,1,1,0
+access_edupro_student_manager,edupro.student manager,model_edupro_student,group_student_manager,1,1,1,1
+access_edupro_student_readonly,edupro.student readonly,model_edupro_student,base.group_user,1,0,0,0
+access_edupro_grade_user,edupro.grade user,model_edupro_grade,base.group_user,1,0,0,0
+access_edupro_grade_manager,edupro.grade manager,model_edupro_grade,group_student_manager,1,1,1,1

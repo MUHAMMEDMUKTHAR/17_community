@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <menuitem id="menu_edupro_students"
+              name="Students"
+              parent="account.menu_finance_receivables"
+              action="edupro_student_action"
+              sequence="5"
+              groups="group_student_user"/>
+
+    <menuitem id="menu_edupro_grades"
+              name="Grades"
+              parent="account.menu_finance_configuration"
+              action="edupro_grade_action"
+              sequence="50"
+              groups="group_student_manager"/>
+</odoo>

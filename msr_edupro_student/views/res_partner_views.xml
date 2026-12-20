@@ -1,0 +1,30 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="view_partner_form_students" model="ir.ui.view">
+        <field name="name">res.partner.form.edupro.students</field>
+        <field name="model">res.partner</field>
+        <field name="inherit_id" ref="base.view_partner_form"/>
+        <field name="arch" type="xml">
+            <div name="button_box" position="inside">
+                <button name="action_view_students" type="object" class="oe_stat_button" icon="fa-graduation-cap"
+                        invisible="student_count == 0" groups="msr_edupro_student.group_student_user">
+                    <field name="student_count" widget="statinfo" string="Students"/>
+                </button>
+            </div>
+            <xpath expr="//page[@name='internal_notes']" position="after">
+                <page name="edupro_students" string="Students" groups="msr_edupro_student.group_student_user">
+                    <field name="student_ids" context="{'default_parent_id': id}">
+                        <tree>
+                            <field name="student_code"/>
+                            <field name="name"/>
+                            <field name="grade_id"/>
+                            <field name="academic_year"/>
+                            <field name="amount_due"/>
+                            <field name="state" widget="badge"/>
+                        </tree>
+                    </field>
+                </page>
+            </xpath>
+        </field>
+    </record>
+</odoo>
