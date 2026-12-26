@@ -1,0 +1,22 @@
+{
+    'name': 'Odoo 17 Recurring Payment',
+    'author': 'Odoo Mates',
+    'category': 'Accounting',
+    'version': '17.0.1.1.2',
+    'description': """Odoo 17 Recurring Payment, Recurring Payment In Odoo, Odoo 17 Accounting""",
+    'summary': 'Use recurring payments to handle periodically repeated payments',
+    'sequence': 11,
+    'depends': ['account', 'mail'],
+    'license': 'LGPL-3',
+    'data': [
+        'data/sequence.xml',
+        'data/recurring_cron.xml',
+        'data/mail_activity_type_data.xml',
+        'security/ir.model.access.csv',
+        'security/security.xml',
+        'views/recurring_template_view.xml',
+        'views/recurring_payment_view.xml',
+        'views/auto_post_views.xml',
+    ],
+    'images': ['static/description/banner.gif'],
+}

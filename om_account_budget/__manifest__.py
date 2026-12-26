@@ -1,0 +1,21 @@
+{
+    'name': 'Odoo 17 Budget Management',
+    'author': 'Odoo Mates, Odoo SA',
+    'category': 'Accounting',
+    'version': '17.0.3.0',
+    'description': """Use budgets to compare actual with expected revenues and costs""",
+    'summary': 'Odoo 17 Budget Management',
+    'sequence': 10,
+    'depends': ['account'],
+    'license': 'LGPL-3',
+    'data': [
+        'security/ir.model.access.csv',
+        'security/security.xml',
+        'views/account_analytic_account_views.xml',
+        'views/account_budget_views.xml',
+        'views/res_config_settings_views.xml',
+        'views/account_move_views.xml',
+    ],
+    'images': ['static/description/banner.gif'],
+    'demo': ['data/account_budget_demo.xml'],
+}
