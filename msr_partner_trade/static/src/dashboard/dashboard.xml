@@ -39,6 +39,12 @@
                         <small t-if="d.cash &lt; 0">More is used than was put in</small>
                         <small t-else="">Not tied up in trades</small>
                     </button>
+                    <button type="button" class="o_mpt_stat" t-on-click="() => this.open('action_trade_deal', d.to_convert.length ? { search_default_to_convert: 1 } : {})">
+                        <span class="o_mpt_stat_label">Still to convert</span>
+                        <strong t-esc="money(toConvertTotal, 'INR')"/>
+                        <small t-if="d.to_convert.length">In <t t-esc="d.to_convert.length"/> <t t-esc="d.to_convert.length === 1 ? 'trade' : 'trades'"/></small>
+                        <small t-else="">No rupees waiting</small>
+                    </button>
                     <button type="button" class="o_mpt_stat" t-on-click="() => this.open('action_trade_partner')">
                         <span class="o_mpt_stat_label">To pay partners</span>
                         <strong t-esc="money(owed)"/>
@@ -55,6 +61,27 @@
 
                 <div class="o_mpt_columns">
                     <div class="o_mpt_col">
+                        <section t-if="d.to_convert.length" class="o_mpt_card">
+                            <div class="o_mpt_card_head"><h2>Rupees still to convert</h2></div>
+                            <button t-foreach="d.to_convert.slice(0, 5)" t-as="c" t-key="c.id" type="button" class="o_mpt_item"
+                                    t-on-click="() => this.openRecord('msr.trade.deal', c.id)">
+                                <span class="o_mpt_row">
+                                    <span class="o_mpt_name"><t t-esc="c.title"/> <em t-esc="c.name"/></span>
+                                    <strong t-esc="money(c.balance, 'INR')"/>
+                                </span>
+                                <span class="o_mpt_bar" role="img" t-attf-aria-label="{{ Math.round(convertedWidth(c)) }}% is converted">
+                                    <span t-attf-style="width:{{ convertedWidth(c) }}%"/>
+                                </span>
+                                <span class="o_mpt_row o_mpt_sub">
+                                    <span>Converted <t t-esc="money(c.converted, 'INR')"/> of <t t-esc="money(c.net_sale, 'INR')"/></span>
+                                </span>
+                            </button>
+                            <button t-if="d.to_convert.length > 5" type="button" class="o_mpt_link o_mpt_more"
+                                    t-on-click="() => this.open('action_trade_deal', { search_default_to_convert: 1 })">
+                                See all <t t-esc="d.to_convert.length"/> trades
+                            </button>
+                        </section>
+
                         <section class="o_mpt_card">
                             <div class="o_mpt_card_head">
                                 <h2>Partners</h2>
@@ -115,7 +142,6 @@
                                 <div><dt>Sales</dt><dd><t t-esc="money(d.trades.sale_inr, 'INR')"/><small t-if="d.trades.sale">about <t t-esc="money(d.trades.sale)"/></small></dd></div>
                                 <div><dt>Sale expenses</dt><dd><t t-esc="money(d.trades.sale_cost_inr, 'INR')"/><small t-if="d.trades.sale_cost">about <t t-esc="money(d.trades.sale_cost)"/></small></dd></div>
                                 <div class="o_mpt_total"><dt>Total expenses</dt><dd><t t-if="d.trades.sale_cost">about </t><t t-esc="money(d.trades.expense)"/></dd></div>
-                                <div t-if="d.trades.to_convert_inr"><dt>Rupees still to convert</dt><dd><t t-esc="money(d.trades.to_convert_inr, 'INR')"/></dd></div>
                             </dl>
                             <p t-if="d.trades.without_rate" class="o_mpt_key"><t t-esc="d.trades.without_rate"/> sold trade(s) have no rate yet and are left out of the AED figures.</p>
                         </section>

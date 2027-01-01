@@ -612,3 +612,21 @@ class TestPartnerTrade(TransactionCase):
         self.assertEqual(deal.profit_aed, 4000)
         with self.assertRaises(UserError):
             deal.action_add_sale()
+
+    def test_rupees_to_convert(self):
+        def rows():
+            return [(r['id'], r['balance'], r['converted'], r['net_sale'])
+                    for r in self.env[
+                        'msr.trade.dashboard'].get_data('month')['to_convert']]
+        part = self._deal(conversion_ids=[
+            (0, 0, {'amount_inr': 100000, 'rate': 25})])
+        none = self._deal(sale=500000, conversion_ids=[])
+        self._deal()
+        # Largest first, whatever the period chosen on the dashboard.
+        self.assertEqual(rows(), [
+            (none.id, 495000, 0, 495000), (part.id, 195000, 100000, 295000)])
+        none.action_cancel()
+        self.assertEqual(rows(), [(part.id, 195000, 100000, 295000)])
+        part.write({'conversion_ids': [
+            (0, 0, {'amount_inr': 195000, 'rate': 25})]})
+        self.assertEqual(rows(), [])

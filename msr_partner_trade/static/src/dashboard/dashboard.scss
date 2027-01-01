@@ -260,13 +260,13 @@
     @media (min-width: 768px) {
         .o_mpt_wrap { padding-inline: 24px; }
         .o_mpt_actions button { flex-direction: row; min-height: 60px; gap: 10px; }
-        .o_mpt_now { display: grid; grid-template-columns: repeat(3, 1fr); }
+        .o_mpt_now { display: grid; grid-template-columns: repeat(4, 1fr); }
         .o_mpt_stat {
             grid-template-columns: 1fr;
             padding: 16px 20px;
 
             & + .o_mpt_stat { border-top: 0; border-inline-start: 1px solid var(--mpt-line); }
-            strong { grid-column: 1; font-size: 1.625rem; }
+            strong { grid-column: 1; font-size: clamp(1.25rem, 2.1vw, 1.625rem); }
         }
         .o_mpt_card { padding-inline: 20px; }
     }

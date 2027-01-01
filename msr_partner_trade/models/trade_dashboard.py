@@ -48,6 +48,7 @@ class TradeDashboard(models.AbstractModel):
             'cash': company._trade_cash_aed(),
             'partners': self._partner_rows(domain),
             'loans': self._loan_rows(domain),
+            'to_convert': self._to_convert_rows(domain),
             'open_trades': self._open_trade_rows(domain),
             'months': self._month_rows(domain),
         }
@@ -78,7 +79,6 @@ class TradeDashboard(models.AbstractModel):
             'sale': sale,
             'sale_cost': sale_cost,
             'expense': purchase_cost + sale_cost,
-            'to_convert_inr': sum(deals.mapped('balance_inr')),
             'without_rate': without_rate,
         }
 
@@ -112,6 +112,21 @@ class TradeDashboard(models.AbstractModel):
             'balance': loan.balance,
             'balance_aed': loan.balance_aed,
         } for loan in loans]
+
+    @api.model
+    def _to_convert_rows(self, domain):
+        """Trades with rupees not converted yet, whatever the period."""
+        deals = self.env['msr.trade.deal'].search(
+            domain + [('state', '=', 'open'), ('balance_inr', '>=', 0.01)],
+            order='balance_inr desc, id')
+        return [{
+            'id': deal.id,
+            'name': deal.name,
+            'title': deal.title,
+            'balance': deal.balance_inr,
+            'converted': deal.converted_inr,
+            'net_sale': deal.net_sale_inr,
+        } for deal in deals]
 
     @api.model
     def _open_trade_rows(self, domain):

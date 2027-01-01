@@ -40,6 +40,9 @@ export class PartnerTradeDashboard extends Component {
     get loanTotal() {
         return this.sum(this.state.data.loans, "balance_aed");
     }
+    get toConvertTotal() {
+        return this.sum(this.state.data.to_convert, "balance");
+    }
     get overdueCount() {
         return this.state.data.loans.filter((loan) => loan.overdue).length;
     }
@@ -61,6 +64,9 @@ export class PartnerTradeDashboard extends Component {
     }
     percent(value) {
         return `${Number(value.toFixed(2))}%`;
+    }
+    convertedWidth(trade) {
+        return Math.min(100, Math.max(0, (trade.converted / trade.net_sale) * 100));
     }
     takenWidth(partner) {
         if (partner.profit <= 0) {

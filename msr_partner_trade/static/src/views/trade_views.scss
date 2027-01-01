@@ -127,6 +127,8 @@
 
         > div { padding: 10px 14px; background: var(--mpt-page); border-radius: 10px; min-width: 0; }
         > div > span:first-child { display: block; color: var(--mpt-soft); }
+        > .o_mpt_tile_due { background: var(--mpt-gold); color: #3d2e00; }
+        > .o_mpt_tile_due > span:first-child { color: inherit; }
         > div > .o_field_widget, > div > div { margin: 0; font-size: 1.125rem; font-weight: 700; }
         .o_field_widget { margin: 0; width: auto; }
     }

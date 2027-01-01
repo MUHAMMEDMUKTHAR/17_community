@@ -1,3 +1,9 @@
+## 17.0.1.6.0 - 2027-01-02
+### Added
+- Rupees still to convert: the total and the trades on the dashboard, a
+  highlighted figure in the trade, a line on the trade cards and a
+  "Still to Convert" filter
+
 ## 17.0.1.5.0 - 2027-01-01
 ### Added
 - One Next button in the trade that asks for the purchase, the sale or the
