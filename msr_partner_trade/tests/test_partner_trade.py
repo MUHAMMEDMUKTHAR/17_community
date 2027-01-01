@@ -410,3 +410,104 @@ class TestPartnerTrade(TransactionCase):
             groups='base.group_user')
         with self.assertRaises(AccessError):
             Dashboard.with_user(other).get_data()
+
+    def _exit(self, partner, **vals):
+        wizard = self.env['msr.trade.partner.exit'].with_context(
+            **partner.action_make_inactive()['context']).create(vals)
+        return wizard
+
+    def test_partners_joining_later(self):
+        """4 partners; one joins mid-month, one more the next month."""
+        (self.a | self.b).investment_ids.write({'amount': 2500})
+        for name in ('C', 'D'):
+            self._partner(name, 2500)
+        first = self._deal(date='2026-01-05')
+        self._partner('E', 2500, date='2026-01-15')
+        second = self._deal(date='2026-01-20')
+        self._partner('F', 2500, date='2026-02-10')
+        third = self._deal(date='2026-02-12')
+        for deal, count, percentage in (
+                (first, 4, 25), (second, 5, 20), (third, 6, 16.67)):
+            shares = self._shares(deal)
+            self.assertEqual(len(shares), count)
+            self.assertEqual({s[0] for s in shares.values()}, {percentage})
+            self.assertAlmostEqual(sum(s[1] for s in shares.values()), 1500)
+        # A invests more: only trades bought from that date change.
+        self.a.investment_ids = [
+            (0, 0, {'date': '2026-02-20', 'amount': 10000})]
+        fourth = self._deal(date='2026-02-21')
+        self.assertEqual(self._shares(fourth)['A'], (50, 750))
+        self.assertEqual(self._shares(third)['A'][0], 16.67)
+        history = self.a.share_history
+        for text in ('5 ', '15 Jan 2026', '10 Feb 2026', '20 Feb 2026',
+                     '25.00 %', '20.00 %', '16.67 %', '50.00 %'):
+            self.assertIn(text, history)
+
+    def test_add_investment_button(self):
+        form = Form(self.env['msr.trade.investment'].with_context(
+            **self.a.action_add_investment()['context']))
+        form.amount = 8000
+        form.save()
+        self.assertEqual(self.a.invested_aed, 20000)
+
+    def test_make_inactive(self):
+        deal = self._deal()
+        deal.action_close()
+        loan = self._loan(
+            lender_type='partner', lender_partner_id=self.b.id,
+            lender_name=False, care_of_partner_id=False)
+        cash = self.company._trade_cash_aed()
+        with self.assertRaises(ValidationError), self.cr.savepoint():
+            self.b.active = False
+        wizard = self._exit(self.b)
+        self.assertEqual(
+            (wizard.capital_aed, wizard.profit_aed, wizard.loan_aed,
+             wizard.total_aed), (8000, 600, 1000, 9600))
+        wizard.action_confirm()
+        self.assertFalse(self.b.active)
+        self.assertEqual(self.b.invested_aed, 0)
+        self.assertEqual(self.b.profit_balance_aed, 0)
+        self.assertEqual(loan.state, 'repaid')
+        self.assertEqual(self.company._trade_cash_aed(), cash - 9600)
+        self.assertEqual(self.a.percentage, 100)
+        # The closed trade still shows the old share.
+        self.assertEqual(self._shares(deal)['B'], (40, 600))
+        with self.assertRaises(UserError), self.cr.savepoint():
+            deal.action_reopen()
+        self.b.toggle_active()
+        self.assertTrue(self.b.active)
+
+    def test_make_inactive_with_open_trade(self):
+        deal = self._deal()
+        self._exit(self.b).action_confirm()
+        self.assertTrue(self.b.active and self.b.is_leaving)
+        self.assertEqual(self.b.invested_aed, 0)
+        self.assertEqual(self._shares(deal)['B'], (40, 600))
+        later = self._deal(date='2100-01-01', sale_line_ids=[],
+                           sale_expense_ids=[], conversion_ids=[])
+        self.assertNotIn('B', self._shares(later))
+        with self.assertRaises(ValidationError), self.cr.savepoint():
+            self.b.active = False
+        deal.action_close()
+        wizard = self._exit(self.b)
+        self.assertEqual(wizard.total_aed, 600)
+        wizard.action_confirm()
+        self.assertFalse(self.b.active)
+        self.assertFalse(self.b.is_leaving)
+
+    def test_make_inactive_after_loss(self):
+        self._deal(sale=255000).action_close()
+        self.assertEqual(self.b.profit_balance_aed, -120)
+        cash = self.company._trade_cash_aed()
+        wizard = self._exit(self.b)
+        self.assertEqual(wizard.total_aed, 7880)
+        wizard.action_confirm()
+        self.assertFalse(self.b.active)
+        self.assertEqual(self.b.profit_balance_aed, 0)
+        self.assertEqual(self.company._trade_cash_aed(), cash - 7880)
+
+    def test_leave_on_purchase_date(self):
+        deal = self._deal()
+        self._exit(self.b, date='2026-02-01').action_confirm()
+        self.assertEqual(self._shares(deal)['B'], (40, 600))
+        self.assertTrue(self.b.is_leaving)

@@ -89,6 +89,7 @@ class TradeDashboard(models.AbstractModel):
         return [{
             'id': partner.id,
             'name': partner.name,
+            'leaving': partner.is_leaving,
             'percentage': partner.percentage,
             'invested': partner.invested_aed,
             'profit': partner.profit_closed_aed,

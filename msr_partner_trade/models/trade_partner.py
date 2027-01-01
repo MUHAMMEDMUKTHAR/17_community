@@ -1,5 +1,10 @@
+from itertools import groupby
+
+from markupsafe import Markup
+
 from odoo import _, api, fields, models
 from odoo.exceptions import ValidationError
+from odoo.tools.misc import format_date
 
 
 class TradePartner(models.Model):
@@ -43,6 +48,12 @@ class TradePartner(models.Model):
         compute='_compute_profit_balance_aed',
         help='Profit of closed trades that the partner has not taken yet.')
 
+    is_leaving = fields.Boolean(
+        string='Leaving', readonly=True, copy=False, tracking=True,
+        help='Paid out, but still has a share in trades that are open.')
+    open_trade_names = fields.Char(compute='_compute_open_trade_names')
+    share_history = fields.Html(compute='_compute_share_history')
+
     def _compute_currency_aed_id(self):
         self.currency_aed_id = self.env.ref('base.AED')
 
@@ -84,13 +95,21 @@ class TradePartner(models.Model):
             if not partner.active and partner.currency_aed_id.compare_amounts(
                     partner.invested_aed, 0) != 0:
                 raise ValidationError(_(
-                    '%s still has money invested. Record a withdrawal before '
-                    'archiving.', partner.name))
+                    '%s still has money invested. Use the Make Inactive '
+                    'button to pay it back.', partner.name))
             if not partner.active and partner.currency_aed_id.compare_amounts(
                     partner.profit_balance_aed, 0) != 0:
                 raise ValidationError(_(
-                    '%s still has a profit balance. Settle it before '
-                    'archiving.', partner.name))
+                    '%s still has a profit balance. Use the Make Inactive '
+                    'button to settle it.', partner.name))
+            if not partner.active and partner._get_unpaid_loans():
+                raise ValidationError(_(
+                    'A loan from %s is not returned yet.', partner.name))
+            if not partner.active and partner._get_open_deals():
+                raise ValidationError(_(
+                    '%(partner)s has a share in open trades: %(trades)s.',
+                    partner=partner.name,
+                    trades=partner.open_trade_names))
 
     @api.constrains('company_id')
     def _check_company(self):
@@ -113,6 +132,81 @@ class TradePartner(models.Model):
                 raise ValidationError(_(
                     '%(partner)s cannot withdraw more than the invested '
                     'amount (%(date)s).', partner=self.name, date=line.date))
+
+    def _get_unpaid_loans(self):
+        return self.env['msr.trade.loan'].search([
+            ('lender_type', '=', 'partner'),
+            ('lender_partner_id', 'in', self.ids), ('state', '!=', 'repaid')])
+
+    def _get_open_deals(self):
+        return self.share_ids.filtered(
+            lambda share: share.state == 'open').deal_id
+
+    @api.depends('share_ids.state')
+    def _compute_open_trade_names(self):
+        for partner in self:
+            partner.open_trade_names = ', '.join(
+                partner._get_open_deals().mapped('name'))
+
+    @api.depends('invested_aed', 'company_id')
+    def _compute_share_history(self):
+        """Share % from each date on which anybody's investment changed."""
+        aed = self.env.ref('base.AED')
+        header = Markup(
+            '<table class="table table-sm"><thead><tr><th>%s</th>'
+            '<th class="text-end">%s</th><th class="text-end">%s</th>'
+            '<th class="text-end">%s</th></tr></thead><tbody>') % (
+                _('From'), _('Invested (AED)'), _('All Partners (AED)'),
+                _('Share %'))
+        row = Markup(
+            '<tr><td class="text-nowrap">%s</td><td class="text-end">%s</td>'
+            '<td class="text-end">%s</td>'
+            '<td class="text-end text-nowrap">%s</td></tr>')
+        for partner in self:
+            lines = self.env['msr.trade.investment'].search(
+                [('company_id', '=', partner.company_id.id)], order='date')
+            own = total = 0.0
+            last = None
+            rows = []
+            for date, group in groupby(lines, lambda line: line.date):
+                for line in group:
+                    total += line.signed_amount_aed
+                    if line.partner_id == partner._origin:
+                        own += line.signed_amount_aed
+                share = (own / total * 100
+                         if aed.compare_amounts(total, 0) > 0 else 0.0)
+                current = (round(share, 2), aed.round(own))
+                if current != (last or (0.0, 0.0)):
+                    rows.append(row % (
+                        format_date(self.env, date, date_format='d MMM yyyy'),
+                        f'{own:,.2f}', f'{total:,.2f}', f'{share:.2f} %'))
+                last = current
+            partner.share_history = (
+                header + Markup('').join(reversed(rows))
+                + Markup('</tbody></table>')) if rows else False
+
+    def action_add_investment(self):
+        self.ensure_one()
+        return {
+            'type': 'ir.actions.act_window',
+            'name': _('Add Investment'),
+            'res_model': 'msr.trade.investment',
+            'view_mode': 'form',
+            'target': 'new',
+            'context': {
+                'default_partner_id': self.id, 'default_move_type': 'in'},
+        }
+
+    def action_make_inactive(self):
+        self.ensure_one()
+        return {
+            'type': 'ir.actions.act_window',
+            'name': _('Make Inactive'),
+            'res_model': 'msr.trade.partner.exit',
+            'view_mode': 'form',
+            'target': 'new',
+            'context': {'default_partner_id': self.id},
+        }
 
     def action_withdraw_profit(self):
         self.ensure_one()
@@ -225,6 +319,9 @@ class TradeInvestment(models.Model):
     @api.model_create_multi
     def create(self, vals_list):
         lines = super().create(vals_list)
+        # A partner who invests again is not leaving any more.
+        lines.filtered(lambda line: line.move_type == 'in').partner_id.filtered(
+            'is_leaving').is_leaving = False
         self.env['msr.trade.deal']._refresh_open_deals(lines.company_id)
         return lines
 

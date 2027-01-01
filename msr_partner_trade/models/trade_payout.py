@@ -16,11 +16,14 @@ class TradePayout(models.Model):
     company_id = fields.Many2one(related='partner_id.company_id', store=True)
     date = fields.Date(required=True, default=fields.Date.context_today)
     payout_type = fields.Selection(
-        [('withdraw', 'Withdrawn'), ('reinvest', 'Reinvested')],
+        [('withdraw', 'Withdrawn'), ('reinvest', 'Reinvested'),
+         ('loss', 'Loss Deducted')],
         string='Type', required=True, default='withdraw',
         help='Withdrawn: the partner took the money.\n'
              'Reinvested: the profit is added to the investment of the '
-             'partner from this date.')
+             'partner from this date.\n'
+             'Loss Deducted: the share of the losses was kept back from the '
+             'investment when the partner left.')
     currency_id = fields.Many2one(
         'res.currency', required=True,
         default=lambda self: self.env.ref('base.AED'),
@@ -53,14 +56,15 @@ class TradePayout(models.Model):
         for payout in self:
             payout.is_inr = payout.currency_id == inr
 
-    @api.depends('amount', 'currency_id', 'rate')
+    @api.depends('amount', 'currency_id', 'rate', 'payout_type')
     def _compute_amount_aed(self):
         aed = self.env.ref('base.AED')
         for payout in self:
             amount = payout.amount
             if payout.is_inr:
                 amount = amount / payout.rate if payout.rate > 0 else 0.0
-            payout.amount_aed = aed.round(amount)
+            sign = -1 if payout.payout_type == 'loss' else 1
+            payout.amount_aed = aed.round(amount) * sign
 
     @api.constrains('currency_id', 'rate', 'payout_type')
     def _check_currency(self):
@@ -68,14 +72,20 @@ class TradePayout(models.Model):
         for payout in self:
             if payout.currency_id != aed and not payout.is_inr:
                 raise ValidationError(_('Use AED or INR for withdrawals.'))
-            if payout.is_inr and payout.payout_type == 'reinvest':
-                raise ValidationError(_('Reinvest profit in AED.'))
+            if payout.is_inr and payout.payout_type != 'withdraw':
+                raise ValidationError(_('Use AED for this type.'))
             if payout.is_inr and payout.rate < 1:
                 raise ValidationError(_(
                     'Enter the rate as INR per 1 AED, for example 25.50.'))
 
-    @api.constrains('amount', 'currency_id', 'rate', 'partner_id')
+    @api.constrains('amount', 'currency_id', 'rate', 'partner_id',
+                    'payout_type')
     def _check_balance(self):
+        for payout in self.filtered(lambda p: p.payout_type == 'loss'):
+            if payout.currency_aed_id.compare_amounts(
+                    payout.partner_id.profit_balance_aed, 0) > 0:
+                raise ValidationError(_(
+                    'Only an actual loss can be deducted.'))
         for partner in self.partner_id:
             if partner.currency_aed_id.compare_amounts(
                     partner.profit_balance_aed, 0) < 0:

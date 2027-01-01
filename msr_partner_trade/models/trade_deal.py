@@ -251,8 +251,12 @@ class TradeDeal(models.Model):
                 partner.id: amount
                 for partner, amount in self.env[
                     'msr.trade.investment']._read_group(
+                        # Money taken out on the purchase date itself was
+                        # still part of this purchase.
                         [('company_id', '=', deal.company_id.id),
-                         ('date', '<=', deal.date)],
+                         '|', ('date', '<', deal.date),
+                         '&', ('date', '=', deal.date),
+                         ('move_type', '=', 'in')],
                         ['partner_id'], ['signed_amount_aed:sum'])
                 if aed.compare_amounts(amount, 0) > 0
             }
@@ -284,9 +288,19 @@ class TradeDeal(models.Model):
             },
         }
 
+    def _check_partners_active(self):
+        inactive = self.share_ids.partner_id.filtered(
+            lambda partner: not partner.active)
+        if inactive:
+            raise UserError(_(
+                '%s is inactive and fully paid, but has a share in this '
+                'trade. Make the partner active again first.',
+                ', '.join(inactive.mapped('name'))))
+
     def action_close(self):
         self._check_open()
         self._refresh_shares()
+        self._check_partners_active()
         for deal in self:
             if not deal.purchase_aed or not deal.sale_inr:
                 raise UserError(_(
@@ -306,5 +320,6 @@ class TradeDeal(models.Model):
         })
 
     def action_reopen(self):
+        self._check_partners_active()
         self.write({'state': 'open', 'date_closed': False})
         self._refresh_shares()

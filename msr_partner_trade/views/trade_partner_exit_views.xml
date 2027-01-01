@@ -1,0 +1,61 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="view_trade_partner_exit_form" model="ir.ui.view">
+        <field name="name">msr.trade.partner.exit.form</field>
+        <field name="model">msr.trade.partner.exit</field>
+        <field name="arch" type="xml">
+            <form>
+                <field name="currency_aed_id" invisible="1"/>
+                <field name="care_of_count" invisible="1"/>
+                <div class="alert alert-warning" role="alert" invisible="not open_deal_ids">
+                    <strong>These trades are still open:</strong>
+                    <field name="open_deal_ids" widget="many2many_tags" readonly="1"/>
+                    The amounts below are paid now, and new trades no longer include this partner. The profit of the open trades is added when they close. Settle it then with the same button, and the partner becomes inactive.
+                </div>
+                <div class="alert alert-warning" role="alert" invisible="total_aed &lt;= cash_aed">
+                    The total is more than the cash available (<field name="cash_aed"/>).
+                </div>
+                <div class="alert alert-info" role="status" invisible="not care_of_count">
+                    <field name="care_of_count" class="oe_inline"/> loan(s) taken through this partner are not returned yet.
+                </div>
+                <group>
+                    <field name="partner_id"/>
+                    <field name="capital_aed"/>
+                    <field name="profit_aed"/>
+                    <field name="loan_aed" invisible="not loan_aed"/>
+                    <field name="total_aed" class="fw-bold fs-4"/>
+                    <field name="date"/>
+                    <field name="note" placeholder="Cash, bank transfer, reference..."/>
+                </group>
+                <footer>
+                    <button name="action_confirm" type="object" class="btn-primary" string="Paid, Make Inactive" invisible="open_deal_ids"/>
+                    <button name="action_confirm" type="object" class="btn-primary" string="Paid, Mark as Leaving" invisible="not open_deal_ids"/>
+                    <button special="cancel" class="btn-secondary" string="Cancel"/>
+                </footer>
+            </form>
+        </field>
+    </record>
+
+    <record id="view_trade_investment_form" model="ir.ui.view">
+        <field name="name">msr.trade.investment.form</field>
+        <field name="model">msr.trade.investment</field>
+        <field name="arch" type="xml">
+            <form>
+                <sheet>
+                    <p class="text-muted">The new share % applies to trades bought on or after this date. Older trades keep their share.</p>
+                    <group>
+                        <field name="is_inr" invisible="1"/>
+                        <field name="currency_aed_id" invisible="1"/>
+                        <field name="partner_id" readonly="1" force_save="1" options="{'no_open': True}"/>
+                        <field name="date"/>
+                        <field name="currency_id" options="{'no_create': True, 'no_open': True}"/>
+                        <field name="amount"/>
+                        <field name="rate" invisible="not is_inr" required="is_inr"/>
+                        <field name="signed_amount_aed" invisible="not is_inr"/>
+                        <field name="note" placeholder="Cash, bank transfer, reference..."/>
+                    </group>
+                </sheet>
+            </form>
+        </field>
+    </record>
+</odoo>

@@ -70,7 +70,7 @@
                             <button t-foreach="d.partners" t-as="p" t-key="p.id" type="button" class="o_mpt_partner"
                                     t-on-click="() => this.openRecord('msr.trade.partner', p.id)">
                                 <span class="o_mpt_row">
-                                    <span class="o_mpt_name"><t t-esc="p.name"/> <em t-esc="percent(p.percentage)"/></span>
+                                    <span class="o_mpt_name"><t t-esc="p.name"/> <em><t t-if="p.leaving">leaving</t><t t-else="" t-esc="percent(p.percentage)"/></em></span>
                                     <span class="o_mpt_give">
                                         <strong t-att-class="{ o_mpt_bad: p.balance &lt; 0 }" t-esc="money(p.balance, 'AED', 2)"/>
                                     </span>

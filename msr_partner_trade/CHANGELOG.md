@@ -1,3 +1,14 @@
+## 17.0.1.3.0 - 2027-01-01
+### Added
+- Make Inactive: pays back the investment, the profit and the loans of a
+  partner in one step; losses are deducted. A partner with open trades is
+  marked as leaving until those trades close
+- Add Investment button and the share % history of each partner
+### Changed
+- The Partner Shares tab is removed from the trade
+### Upgrade
+Run `-u msr_partner_trade`. No data is changed.
+
 ## 17.0.1.2.1 - 2027-01-01
 ### Fixed
 - The dashboard could not be scrolled
