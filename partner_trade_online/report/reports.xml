@@ -18,7 +18,7 @@
     </record>
 
     <template id="trade_lines_rows">
-        <tr class="table-light"><td colspan="3"><strong t-esc="heading"/></td></tr>
+        <tr class="table-light"><td colspan="3"><strong t-out="heading"/></td></tr>
         <tr t-foreach="lines" t-as="line">
             <td><span t-field="line.x_date"/></td>
             <td><span t-if="line.x_name" t-field="line.x_name"/><t t-else="">Sale</t></td>
@@ -43,14 +43,8 @@
                         <h5>1. Purchase</h5>
                         <table class="table table-sm">
                             <tbody>
-                                <t t-call="partner_trade_online.trade_lines_rows">
-                                    <t t-set="heading">Purchases</t>
-                                    <t t-set="lines" t-value="o.x_purchase_line_ids"/>
-                                </t>
-                                <t t-if="o.x_purchase_expense_ids" t-call="partner_trade_online.trade_lines_rows">
-                                    <t t-set="heading">Purchase expenses</t>
-                                    <t t-set="lines" t-value="o.x_purchase_expense_ids"/>
-                                </t>
+                                <t t-call="partner_trade_online.trade_lines_rows" heading="'Purchases'" lines="o.x_purchase_line_ids"/>
+                                <t t-if="o.x_purchase_expense_ids" t-call="partner_trade_online.trade_lines_rows" heading="'Purchase expenses'" lines="o.x_purchase_expense_ids"/>
                                 <tr><td colspan="2"><strong>Total cost</strong></td><td class="text-end"><strong t-field="o.x_cost_aed"/></td></tr>
                             </tbody>
                         </table>
@@ -58,14 +52,8 @@
                         <h5>2. Sale</h5>
                         <table class="table table-sm">
                             <tbody>
-                                <t t-call="partner_trade_online.trade_lines_rows">
-                                    <t t-set="heading">Sales</t>
-                                    <t t-set="lines" t-value="o.x_sale_line_ids"/>
-                                </t>
-                                <t t-if="o.x_sale_expense_ids" t-call="partner_trade_online.trade_lines_rows">
-                                    <t t-set="heading">Sale expenses</t>
-                                    <t t-set="lines" t-value="o.x_sale_expense_ids"/>
-                                </t>
+                                <t t-call="partner_trade_online.trade_lines_rows" heading="'Sales'" lines="o.x_sale_line_ids"/>
+                                <t t-if="o.x_sale_expense_ids" t-call="partner_trade_online.trade_lines_rows" heading="'Sale expenses'" lines="o.x_sale_expense_ids"/>
                                 <tr><td colspan="2"><strong>Net sales (sales - expenses)</strong></td><td class="text-end"><strong t-field="o.x_net_sale_inr"/></td></tr>
                             </tbody>
                         </table>
@@ -77,7 +65,7 @@
                                 <tr t-foreach="o.x_conversion_ids" t-as="line">
                                     <td><span t-field="line.x_date"/></td>
                                     <td class="text-end"><span t-field="line.x_amount_inr"/></td>
-                                    <td class="text-end"><span t-field="line.x_rate"/></td>
+                                    <td class="text-end"><span t-out="'%.4f' % line.x_rate"/></td>
                                     <td class="text-end"><span t-field="line.x_amount_aed"/></td>
                                 </tr>
                                 <tr t-if="o.x_balance_inr"><td>Still to convert</td><td class="text-end"><span t-field="o.x_balance_inr"/></td><td/><td/></tr>
@@ -137,7 +125,7 @@
                                 <tr t-foreach="o.x_investment_ids.sorted('x_date')" t-as="line">
                                     <td><span t-field="line.x_date"/></td>
                                     <td><span t-field="line.x_move_type"/></td>
-                                    <td class="text-end"><span t-field="line.x_amount"/><t t-if="line.x_is_inr"> @ <span t-field="line.x_rate"/></t></td>
+                                    <td class="text-end"><span t-field="line.x_amount"/><t t-if="line.x_is_inr"> @ <span t-out="'%.4f' % line.x_rate"/></t></td>
                                     <td class="text-end"><span t-field="line.x_signed_amount_aed"/></td>
                                 </tr>
                             </tbody>
@@ -164,7 +152,7 @@
                                         <td><span t-field="line.x_date"/></td>
                                         <td><span t-field="line.x_payout_type"/></td>
                                         <td><span t-field="line.x_note"/></td>
-                                        <td class="text-end"><span t-field="line.x_amount"/><t t-if="line.x_is_inr"> @ <span t-field="line.x_rate"/></t></td>
+                                        <td class="text-end"><span t-field="line.x_amount"/><t t-if="line.x_is_inr"> @ <span t-out="'%.4f' % line.x_rate"/></t></td>
                                         <td class="text-end"><span t-field="line.x_amount_aed"/></td>
                                     </tr>
                                 </tbody>
