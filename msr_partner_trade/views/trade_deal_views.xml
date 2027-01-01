@@ -147,6 +147,7 @@
                                     <field name="sale_line_ids" nolabel="1" mode="tree,kanban" readonly="state != 'open'" colspan="2" context="{'default_line_type': 'sale'}">
                                         <tree editable="bottom">
                                             <field name="date"/>
+                                            <field name="name" placeholder="Optional"/>
                                             <field name="currency_id" column_invisible="1"/>
                                             <field name="line_type" column_invisible="1"/>
                                             <field name="amount" sum="Total"/>
@@ -160,6 +161,7 @@
                                                             <strong><field name="date"/></strong>
                                                             <strong class="text-nowrap ms-2"><field name="amount"/></strong>
                                                         </div>
+                                                        <div class="text-muted"><field name="name"/></div>
                                                     </div>
                                                 </t>
                                             </templates>
@@ -170,6 +172,7 @@
                                                 <field name="line_type" invisible="1"/>
                                                 <field name="date"/>
                                                 <field name="amount"/>
+                                                <field name="name" placeholder="Optional"/>
                                             </group>
                                         </form>
                                     </field>

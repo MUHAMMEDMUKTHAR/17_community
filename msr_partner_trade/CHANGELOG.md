@@ -1,3 +1,7 @@
+## 17.0.1.4.1 - 2027-01-01
+### Changed
+- The description of a sale is back, as an optional field
+
 ## 17.0.1.4.0 - 2027-01-01
 ### Added
 - Cancel Trade for open trades. A cancelled trade counts nowhere and can be
