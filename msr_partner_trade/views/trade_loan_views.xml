@@ -125,7 +125,6 @@
                 <field name="date"/>
                 <field name="lender"/>
                 <field name="care_of_partner_id"/>
-                <field name="deal_id" optional="hide"/>
                 <field name="amount"/>
                 <field name="repaid"/>
                 <field name="balance"/>

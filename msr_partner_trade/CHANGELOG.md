@@ -1,3 +1,15 @@
+## 17.0.1.4.0 - 2027-01-01
+### Added
+- Cancel Trade for open trades. A cancelled trade counts nowhere and can be
+  set back to open
+### Changed
+- Conversion: only the rate is entered, the amount is what is left to convert
+- Sales have no description
+- The dashboard shows profit of closed trades only, no expected profit
+- Trades and loans are no longer linked
+### Upgrade
+Run `-u msr_partner_trade`. The trade stored on existing loans is dropped.
+
 ## 17.0.1.3.1 - 2027-01-01
 ### Changed
 - The For Trade field is removed from the loan form

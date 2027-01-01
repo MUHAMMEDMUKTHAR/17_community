@@ -71,7 +71,8 @@ class TestPartnerTrade(TransactionCase):
                 ('sale_line_ids', 'Goods', 300000),
                 ('sale_expense_ids', 'Commission', 5000)):
             with getattr(form, field).new() as line:
-                line.name = name
+                if field != 'sale_line_ids':
+                    line.name = name
                 line.amount = amount
         with form.conversion_ids.new() as line:
             self.assertEqual(line.amount_inr, 295000)
@@ -354,20 +355,6 @@ class TestPartnerTrade(TransactionCase):
         self.assertEqual((loan.balance, loan.balance_aed), (25000, 1000))
         self.assertEqual(self.company._trade_cash_aed(), cash + 2000 - 1250)
 
-    def test_loan_from_trade_shortage(self):
-        empty = {'sale_line_ids': [], 'sale_expense_ids': [],
-                 'conversion_ids': []}
-        self._deal(**empty)
-        deal = self._deal(**empty)
-        context = deal.action_record_loan()['context']
-        self.assertEqual(context['default_amount'], 600)
-        form = Form(self.env['msr.trade.loan'].with_context(**context))
-        form.lender_partner_id = self.a
-        form.save()
-        deal.invalidate_recordset()
-        self.assertEqual(deal.available_cash_aed, 0)
-        self.assertEqual(len(deal.loan_ids), 1)
-
     def test_dashboard(self):
         Dashboard = self.env['msr.trade.dashboard']
         empty = Dashboard.get_data()
@@ -511,3 +498,71 @@ class TestPartnerTrade(TransactionCase):
         self._exit(self.b, date='2026-02-01').action_confirm()
         self.assertEqual(self._shares(deal)['B'], (40, 600))
         self.assertTrue(self.b.is_leaving)
+
+    def test_cancel(self):
+        cash = self.company._trade_cash_aed()
+        deal = self._deal()
+        self.assertEqual(self.company._trade_cash_aed(), cash + 1500)
+        deal.action_cancel()
+        self.assertEqual((deal.state, deal.stage), ('cancel', 'cancel'))
+        self.assertEqual(self.company._trade_cash_aed(), cash)
+        self.assertFalse(deal.expected_known)
+        self.assertEqual(
+            set(deal.share_ids.mapped('expected_amount_aed')), {0})
+        data = self.env['msr.trade.dashboard'].get_data()
+        self.assertEqual(data['trades']['count'], 0)
+        self.assertEqual(data['open_trades'], [])
+        for action in (
+                lambda: deal.write({'title': 'X'}),
+                lambda: deal.purchase_line_ids.write({'amount': 1}),
+                lambda: deal.action_close()):
+            with self.assertRaises(UserError), self.cr.savepoint():
+                action()
+        # A cancelled trade does not hold a partner back.
+        self._exit(self.b).action_confirm()
+        self.assertFalse(self.b.active)
+        self.b.active = True
+        deal.action_reopen()
+        self.assertEqual(deal.stage, 'ready')
+        deal.action_close()
+        with self.assertRaises(UserError), self.cr.savepoint():
+            deal.action_cancel()
+        other = self._deal()
+        other.action_cancel()
+        other.unlink()
+
+    def test_delete_partner_with_cancelled_trade(self):
+        self._deal().action_cancel()
+        self.b.unlink()
+        self.assertFalse(self.b.exists())
+
+    def test_conversion_amount_follows_sale(self):
+        deal = self._deal(
+            sale_line_ids=[], sale_expense_ids=[], conversion_ids=[])
+        with Form(deal) as form:
+            # Rate first, sale afterwards.
+            with form.conversion_ids.new() as line:
+                line.rate = 25
+            with form.sale_line_ids.new() as line:
+                line.amount = 300000
+            with form.conversion_ids.edit(0) as line:
+                self.assertEqual(line.amount_inr, 300000)
+        self.assertEqual(deal.stage, 'ready')
+        self.assertEqual(deal.received_aed, 12000)
+        # An expense added later lowers the converted amount.
+        with Form(deal) as form:
+            with form.sale_expense_ids.new() as line:
+                line.name = 'Commission'
+                line.amount = 5000
+        self.assertEqual(deal.conversion_ids.amount_inr, 295000)
+        # A later sale is converted at its own rate.
+        with Form(deal) as form:
+            with form.sale_line_ids.new() as line:
+                line.amount = 50000
+            with form.conversion_ids.new() as line:
+                self.assertEqual(line.amount_inr, 50000)
+                line.rate = 20
+        self.assertEqual(
+            deal.conversion_ids.mapped('amount_inr'), [295000, 50000])
+        self.assertEqual(deal.received_aed, 11800 + 2500)
+        self.assertEqual(deal.stage, 'ready')

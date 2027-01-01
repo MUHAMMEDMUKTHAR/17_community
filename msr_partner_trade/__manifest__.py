@@ -1,6 +1,6 @@
 {
     'name': 'Partner Trade Profit (Dubai - India)',
-    'version': '17.0.1.3.1',
+    'version': '17.0.1.4.0',
     'category': 'Sales',
     'summary': 'Partner investments, AED purchases, INR sales, currency '
                'conversion and profit sharing',

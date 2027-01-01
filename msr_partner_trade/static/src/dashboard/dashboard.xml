@@ -21,10 +21,6 @@
                                 from <t t-esc="d.trades.closed_count"/> closed <t t-esc="d.trades.closed_count === 1 ? 'trade' : 'trades'"/>
                             </div>
                         </div>
-                        <div t-if="d.trades.expected_count" class="o_mpt_expected">
-                            <span>Expected from open trades</span>
-                            <strong t-esc="money(d.trades.expected_profit)"/>
-                        </div>
                     </div>
                 </div>
             </header>
@@ -136,8 +132,7 @@
                                 </span>
                                 <span class="o_mpt_row o_mpt_sub">
                                     <span>Next: <t t-esc="t.next"/></span>
-                                    <span t-if="t.expected_known">Expected <t t-esc="money(t.expected)"/></span>
-                                    <span t-else="">Cost <t t-esc="money(t.cost)"/></span>
+                                    <span>Cost <t t-esc="money(t.cost)"/></span>
                                 </span>
                             </button>
                             <button t-if="d.open_trades.length > 5" type="button" class="o_mpt_link o_mpt_more"

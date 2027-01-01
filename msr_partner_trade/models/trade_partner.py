@@ -237,7 +237,7 @@ class TradePartner(models.Model):
 
     def unlink(self):
         companies = self.company_id
-        self.share_ids.unlink()
+        self.share_ids.with_context(trade_allow_cancelled=True).unlink()
         res = super().unlink()
         self.env['msr.trade.deal']._refresh_open_deals(companies)
         return res
@@ -363,7 +363,9 @@ class ResCompany(models.Model):
             return self.env[model]._read_group(
                 domain + list(extra), [], [f'{field}:sum'])[0][0] or 0.0
 
-        skip = [('id', '!=', skip_deal.id)] if skip_deal else []
+        skip = [('state', '!=', 'cancel')]
+        if skip_deal:
+            skip.append(('id', '!=', skip_deal.id))
         # Reinvested profit is counted as an investment and as a payout, so
         # it does not change the cash.
         return (

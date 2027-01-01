@@ -36,14 +36,15 @@ class TradeDashboard(models.AbstractModel):
         """
         company = self.env.company
         domain = [('company_id', '=', company.id)]
+        trades = domain + [('state', '!=', 'cancel')]
         Deal = self.env['msr.trade.deal']
         return {
             'company': company.name,
             'can_edit': self.env.user.has_group(
                 'msr_partner_trade.group_trade_manager'),
             'trades': self._trade_figures(
-                Deal.search(domain + self._period_domain(period))),
-            'has_trades': bool(Deal.search_count(domain, limit=1)),
+                Deal.search(trades + self._period_domain(period))),
+            'has_trades': bool(Deal.search_count(trades, limit=1)),
             'cash': company._trade_cash_aed(),
             'partners': self._partner_rows(domain),
             'loans': self._loan_rows(domain),
@@ -66,13 +67,10 @@ class TradeDashboard(models.AbstractModel):
             sale += deal.sale_inr / rate
             sale_cost += deal.sale_expense_inr / rate
         purchase_cost = sum(deals.mapped('purchase_expense_aed'))
-        expected = deals.filtered('expected_known')
         return {
             'count': len(deals),
             'closed_count': len(closed),
             'profit': sum(closed.mapped('profit_aed')),
-            'expected_profit': sum(expected.mapped('expected_profit_aed')),
-            'expected_count': len(expected),
             'purchase': sum(deals.mapped('purchase_aed')),
             'purchase_cost': purchase_cost,
             'sale_inr': sum(deals.mapped('sale_inr')),
@@ -136,8 +134,6 @@ class TradeDashboard(models.AbstractModel):
             'next': steps[deal.stage],
             'cost': deal.cost_aed,
             'balance_inr': deal.balance_inr,
-            'expected_known': deal.expected_known,
-            'expected': deal.expected_profit_aed,
         } for deal in deals]
 
     @api.model

@@ -32,9 +32,6 @@ class TradeLoan(models.Model):
     due_date = fields.Date(
         string='Return By', tracking=True,
         help='The date on which the money was promised back.')
-    deal_id = fields.Many2one(
-        'msr.trade.deal', string='For Trade', ondelete='set null', index=True,
-        help='The purchase for which the money was borrowed.')
     currency_id = fields.Many2one(
         'res.currency', required=True, tracking=True,
         default=lambda self: self.env.ref('base.AED'),

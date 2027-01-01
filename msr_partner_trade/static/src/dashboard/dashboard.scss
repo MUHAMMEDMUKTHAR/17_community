@@ -82,15 +82,6 @@
         letter-spacing: -0.02em;
     }
     .o_mpt_hero_note { color: #cfe3e1; margin-top: 4px; }
-    .o_mpt_expected {
-        display: flex;
-        flex-wrap: wrap;
-        gap: 2px 10px;
-        padding-inline-start: 12px;
-        border-inline-start: 3px solid var(--mpt-gold);
-
-        strong { font-size: 1.125rem; }
-    }
 
     // ----------------------------------------------------------------- body
     .o_mpt_main {

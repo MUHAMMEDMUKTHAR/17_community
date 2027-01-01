@@ -21,7 +21,7 @@
         <tr class="table-light"><td colspan="3"><strong t-esc="heading"/></td></tr>
         <tr t-foreach="lines" t-as="line">
             <td><span t-field="line.date"/></td>
-            <td><span t-field="line.name"/></td>
+            <td><span t-if="line.name" t-field="line.name"/><t t-else="">Sale</t></td>
             <td class="text-end"><span t-field="line.amount"/></td>
         </tr>
     </template>
@@ -37,6 +37,7 @@
                             Status: <span t-field="o.stage"/>
                             <t t-if="o.date_closed"> on <span t-field="o.date_closed"/></t>
                         </p>
+                        <p t-if="o.state == 'cancel'"><strong>This trade is cancelled.</strong></p>
                         <p t-if="o.state == 'open'"><strong>This trade is still open. The profit below is an estimate.</strong></p>
 
                         <h5>1. Purchase</h5>

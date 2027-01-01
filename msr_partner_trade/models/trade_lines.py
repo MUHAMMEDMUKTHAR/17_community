@@ -44,12 +44,14 @@ class TradeLine(models.Model):
         ('sale_expense', 'Sale Expense'),
     ], required=True, readonly=True)
     date = fields.Date(required=True, default=fields.Date.context_today)
-    name = fields.Text(string='Description', required=True)
+    name = fields.Text(string='Description')
     currency_id = fields.Many2one(
         'res.currency', compute='_compute_currency_id')
     amount = fields.Monetary(required=True)
 
     _sql_constraints = [
+        ('name_required', "CHECK(line_type = 'sale' OR name IS NOT NULL)",
+         'Enter a description.'),
         ('amount_positive', 'CHECK(amount > 0)',
          'The amount must be greater than zero.'),
     ]
@@ -89,7 +91,7 @@ class TradeConversion(models.Model):
 
     _sql_constraints = [
         ('amount_positive', 'CHECK(amount_inr > 0)',
-         'The converted amount must be greater than zero.'),
+         'There is no amount left to convert. Enter the sale first.'),
     ]
 
     @api.depends('amount_inr', 'rate')

@@ -21,12 +21,12 @@ class TradeDeal(models.Model):
     company_id = fields.Many2one(
         'res.company', required=True, default=lambda self: self.env.company)
     state = fields.Selection(
-        [('open', 'Open'), ('done', 'Closed')], default='open',
+        [('open', 'Open'), ('done', 'Closed'), ('cancel', 'Cancelled')], default='open',
         required=True, readonly=True, copy=False, tracking=True)
     stage = fields.Selection(
         [('purchase', 'Purchase'), ('sale', 'Sold'),
          ('convert', 'Converting'), ('ready', 'Ready to Close'),
-         ('done', 'Closed')],
+         ('done', 'Closed'), ('cancel', 'Cancelled')],
         string='Status', compute='_compute_amounts', store=True)
     date_closed = fields.Date(readonly=True, copy=False)
     note = fields.Text()
@@ -55,9 +55,6 @@ class TradeDeal(models.Model):
         'msr.trade.conversion', 'deal_id', string='Conversions')
     share_ids = fields.One2many(
         'msr.trade.share', 'deal_id', string='Partner Shares', copy=False)
-
-    loan_ids = fields.One2many(
-        'msr.trade.loan', 'deal_id', string='Loans', copy=False)
 
     purchase_aed = fields.Monetary(
         string='Purchase (AED)', currency_field='currency_aed_id',
@@ -136,7 +133,7 @@ class TradeDeal(models.Model):
             deal.profit_aed = result if closed else 0.0
             pending = inr.compare_amounts(deal.balance_inr, 0) > 0
             deal.expected_known = bool(
-                not closed and deal.sale_inr
+                deal.state == 'open' and deal.sale_inr
                 and (not pending or deal.expected_rate > 0))
             if deal.expected_known:
                 if pending:
@@ -144,8 +141,8 @@ class TradeDeal(models.Model):
                 deal.expected_profit_aed = aed.round(result)
             else:
                 deal.expected_profit_aed = 0.0
-            if closed:
-                deal.stage = 'done'
+            if deal.state != 'open':
+                deal.stage = deal.state
             elif not deal.purchase_aed or not deal.sale_inr:
                 deal.stage = 'purchase'
             elif not pending:
@@ -171,6 +168,20 @@ class TradeDeal(models.Model):
             # Saved figures of everything else + what is on screen here.
             deal.available_cash_aed = deal.company_id._trade_cash_aed(
                 skip_deal=deal._origin) + deal.received_aed - deal.cost_aed
+
+    @api.onchange('sale_line_ids', 'sale_expense_ids')
+    def _onchange_net_sale(self):
+        """The converted amount is never typed, so it follows the sale."""
+        inr = self.env.ref('base.INR')
+        left = self.net_sale_inr
+        for line in self.conversion_ids:
+            # Lines added before the sale was entered take what is left.
+            if inr.is_zero(line.amount_inr) or line.amount_inr > left:
+                line.amount_inr = max(left, 0.0)
+            left -= line.amount_inr
+        self.conversion_ids = self.conversion_ids.filtered(
+            lambda line: self.net_sale_inr <= 0
+            or not inr.is_zero(line.amount_inr))
 
     @api.constrains('date')
     def _check_line_dates(self):
@@ -225,9 +236,14 @@ class TradeDeal(models.Model):
 
     @api.ondelete(at_uninstall=False)
     def _unlink_except_closed(self):
-        self._check_open()
+        self.filtered(lambda deal: deal.state == 'done')._check_open()
 
     def _check_open(self):
+        cancelled = self.filtered(lambda deal: deal.state == 'cancel')
+        if cancelled and not self.env.context.get('trade_allow_cancelled'):
+            raise UserError(_(
+                '%s is cancelled. Set it back to open before making changes.',
+                ', '.join(cancelled.mapped('name'))))
         closed = self.filtered(lambda deal: deal.state == 'done')
         if closed:
             raise UserError(_(
@@ -273,21 +289,6 @@ class TradeDeal(models.Model):
             if commands:
                 deal.write({'share_ids': commands})
 
-    def action_record_loan(self):
-        self.ensure_one()
-        return {
-            'type': 'ir.actions.act_window',
-            'name': _('Record Loan'),
-            'res_model': 'msr.trade.loan',
-            'view_mode': 'form',
-            'target': 'new',
-            'context': {
-                'default_deal_id': self.id,
-                'default_date': self.date,
-                'default_amount': max(-self.available_cash_aed, 0.0),
-            },
-        }
-
     def _check_partners_active(self):
         inactive = self.share_ids.partner_id.filtered(
             lambda partner: not partner.active)
@@ -318,6 +319,10 @@ class TradeDeal(models.Model):
             'state': 'done',
             'date_closed': fields.Date.context_today(self),
         })
+
+    def action_cancel(self):
+        self._check_open()
+        self.write({'state': 'cancel'})
 
     def action_reopen(self):
         self._check_partners_active()
