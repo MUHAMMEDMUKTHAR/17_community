@@ -9,7 +9,7 @@ class TradePayout(models.Model):
     _order = 'date desc, id desc'
     _rec_name = 'partner_id'
     _log_parent = 'partner_id'
-    _log_fields = ('payout_type', 'date', 'amount', 'rate')
+    _log_fields = ('payout_type', 'date', 'amount', 'rate', 'note')
 
     partner_id = fields.Many2one(
         'msr.trade.partner', required=True, ondelete='restrict', index=True)

@@ -18,7 +18,7 @@ class TradeLoan(models.Model):
         'msr.trade.partner', string='Lending Partner', ondelete='restrict',
         index=True, tracking=True)
     lender_name = fields.Char(string="Lender's Name", tracking=True)
-    lender_phone = fields.Char(string="Lender's Phone")
+    lender_phone = fields.Char(string="Lender's Phone", tracking=True)
     care_of_partner_id = fields.Many2one(
         'msr.trade.partner', string='Care Of', ondelete='restrict',
         index=True, tracking=True,
@@ -66,7 +66,7 @@ class TradeLoan(models.Model):
     date_repaid = fields.Date(
         string='Fully Returned On', compute='_compute_balance', store=True)
     is_overdue = fields.Boolean(compute='_compute_is_overdue')
-    note = fields.Text()
+    note = fields.Text(tracking=True)
 
     _sql_constraints = [
         ('amount_positive', 'CHECK(amount > 0)',
@@ -204,8 +204,16 @@ class TradeLoan(models.Model):
             company_id = vals.get('company_id') or self.env.company.id
             vals['name'] = self.env['ir.sequence'].with_company(
                 company_id).next_by_code('msr.trade.loan') or 'New'
-        return super(TradeLoan, self.with_context(
+        loans = super(TradeLoan, self.with_context(
             trade_skip_log=True)).create(vals_list).with_env(self.env)
+        Log = self.env['msr.trade.loan.repayment']
+        for loan in loans:
+            Log._log_post([(loan, text) for text in [
+                Log._log_line(_('Borrowed'), '%s %s, %s' % (
+                    loan.currency_id.name, f'{loan.amount:,.2f}',
+                    loan.lender)),
+                *loan.repayment_ids._log_added()]])
+        return loans
 
     @api.ondelete(at_uninstall=False)
     def _unlink_except_repaid(self):
@@ -222,7 +230,7 @@ class TradeLoanRepayment(models.Model):
     _order = 'date, id'
     _rec_name = 'loan_id'
     _log_parent = 'loan_id'
-    _log_fields = ('date', 'amount', 'rate')
+    _log_fields = ('date', 'amount', 'rate', 'note')
 
     loan_id = fields.Many2one(
         'msr.trade.loan', string='Loan', required=True, ondelete='cascade',
@@ -245,6 +253,9 @@ class TradeLoanRepayment(models.Model):
         ('amount_positive', 'CHECK(amount > 0)',
          'The returned amount must be greater than zero.'),
     ]
+
+    def _log_name(self):
+        return _('Repayment')
 
     @api.depends('amount', 'rate', 'loan_id.currency_id')
     def _compute_amount_aed(self):

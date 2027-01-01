@@ -1,3 +1,11 @@
+## 17.0.1.7.0 - 2027-01-02
+### Added
+- The history below a trade, partner or loan records every change: what a new
+  record started with, notes, phone, email, active, status, profit, expected
+  rate, currencies, notes on lines and the partner shares of open trades
+### Changed
+- The history follows the design of the dashboard
+
 ## 17.0.1.6.0 - 2027-01-02
 ### Added
 - Rupees still to convert: the total and the trades on the dashboard, a

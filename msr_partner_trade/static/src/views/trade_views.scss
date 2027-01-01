@@ -184,6 +184,71 @@
         border-radius: 12px;
     }
 
+    // ------------------------------------------------------------- history
+    .o-mail-Form-chatter {
+        background: var(--mpt-page);
+        border: 0;
+        margin-top: 0 !important;
+        padding: 16px 16px 24px;
+
+        // Below the form: as wide as the form. Beside it: fills the column.
+        &:not(.o-aside) .o-mail-Chatter { max-width: 1160px; margin-inline: auto; height: auto !important; }
+        &.o-aside { padding: 16px; }
+    }
+    .o-mail-Chatter {
+        background: #fff;
+        border-radius: 12px;
+
+        .o-mail-Chatter-top { background: #fff; border-radius: 12px 12px 0 0; }
+        .o-mail-Chatter-topbar {
+            align-items: center;
+            padding-block: 6px;
+            border-bottom: 1px solid var(--mpt-line);
+
+            > .btn:not(.btn-link), .o-mail-Chatter-activity {
+                min-width: 44px;
+                min-height: 44px;
+                border-radius: 8px;
+                font-weight: 600;
+            }
+            .btn-secondary { background: #eaf2f1; border-color: #eaf2f1; color: #0c4a4a; }
+            .btn-secondary:hover { background: #d5e5e3; }
+            .btn-link, .text-action { color: var(--mpt-deep) !important; }
+            .text-success { color: var(--mpt-deep) !important; font-weight: 600; }
+        }
+        .o-mail-Composer .border { border-color: var(--mpt-line) !important; border-radius: 10px !important; }
+        .o-mail-Composer .border:focus-within { border-color: var(--mpt-deep) !important; }
+        .o-mail-Composer-send { min-height: 44px; border-radius: 8px; font-weight: 600; }
+
+        .o-mail-Thread { background: #fff; border-radius: 0 0 12px 12px; padding-bottom: 8px !important; }
+        .o-mail-DateSection {
+            padding: 14px 16px 2px !important;
+
+            hr { display: none; }
+            span { padding: 2px 12px !important; background: #e3eeec; color: #0c4a4a !important; border-radius: 999px; font-size: 0.8125rem; }
+        }
+        .o-mail-Message {
+            margin: 0 !important;
+            padding-block: 12px !important;
+
+            & + .o-mail-Message { border-top: 1px solid var(--mpt-line); }
+            &.o-mail-Message:hover { background: #f8fbfa; }
+        }
+        .o-mail-Message-avatar, .o-mail-Composer-avatar { border-radius: 50% !important; }
+        .o-mail-Message-date { color: var(--mpt-soft) !important; opacity: 1 !important; }
+        .o-mail-Message-body { line-height: 1.5; }
+        .o-mail-Message-body b { color: var(--mpt-deep); }
+        .o-mail-Message-tracking {
+            display: block;
+            list-style: none;
+            margin: 0;
+            color: var(--mpt-soft);
+        }
+        ul:has(.o-mail-Message-tracking) { padding-inline-start: 0 !important; }
+        .o-mail-Message-trackingNew { color: var(--mpt-deep) !important; }
+        .o-mail-Message-trackingField { font-style: normal !important; color: var(--mpt-soft); }
+    }
+
     @media (min-width: 768px) {
         .o_form_sheet { padding-inline: 24px; }
         .o_mpt_head { margin-inline: -24px; padding: 28px 24px 56px; h1 { font-size: 2.25rem; } }

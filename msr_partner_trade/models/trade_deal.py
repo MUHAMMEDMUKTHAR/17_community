@@ -22,14 +22,15 @@ class TradeDeal(models.Model):
         'res.company', required=True, default=lambda self: self.env.company)
     state = fields.Selection(
         [('open', 'Open'), ('done', 'Closed'), ('cancel', 'Cancelled')], default='open',
-        required=True, readonly=True, copy=False, tracking=True)
+        required=True, readonly=True, copy=False)
     stage = fields.Selection(
         [('purchase', 'Purchase'), ('sale', 'Sold'),
          ('convert', 'Converting'), ('ready', 'Ready to Close'),
          ('done', 'Closed'), ('cancel', 'Cancelled')],
-        string='Status', compute='_compute_amounts', store=True)
+        string='Status', compute='_compute_amounts', store=True,
+        tracking=True)
     date_closed = fields.Date(readonly=True, copy=False)
-    note = fields.Text()
+    note = fields.Text(tracking=True)
     # The default gives a new, unsaved trade its currency signs.
     currency_aed_id = fields.Many2one(
         'res.currency', compute='_compute_currencies',
@@ -88,7 +89,7 @@ class TradeDeal(models.Model):
         compute='_compute_amounts', store=True)
     profit_aed = fields.Monetary(
         string='Profit (AED)', currency_field='currency_aed_id',
-        compute='_compute_amounts', store=True,
+        compute='_compute_amounts', store=True, tracking=True,
         help='AED received from conversions - purchase - purchase expenses. '
              'Set when the trade is closed.')
     expected_rate = fields.Float(
@@ -224,7 +225,8 @@ class TradeDeal(models.Model):
         # Lines entered together with a new trade are not logged one by one.
         deals = super(TradeDeal, self.with_context(
             trade_skip_log=True)).create(vals_list).with_env(self.env)
-        deals._refresh_shares()
+        deals._refresh_shares(log=False)
+        deals._log_created()
         return deals
 
     def write(self, vals):
@@ -233,7 +235,15 @@ class TradeDeal(models.Model):
                   'conversion_ids', 'share_ids', 'expected_rate'}
         if locked & set(vals):
             self._check_open()
+        # Not a tracked field: it also follows every conversion by itself.
+        rates = {deal: deal.expected_rate for deal in self} \
+            if 'expected_rate' in vals else {}
         res = super().write(vals)
+        for deal, rate in rates.items():
+            if rate != deal.expected_rate:
+                deal._log_text(_('Changed'), _(
+                    'Expected rate: %(old).4f → %(new).4f',
+                    old=rate, new=deal.expected_rate))
         if {'date', 'company_id'} & set(vals):
             self._refresh_shares()
         return res
@@ -265,7 +275,25 @@ class TradeDeal(models.Model):
             ('state', '=', 'open'), ('company_id', 'in', companies.ids),
         ])._refresh_shares()
 
-    def _refresh_shares(self):
+    def _log_text(self, label, text):
+        Log = self.env['msr.trade.line']
+        Log._log_post([(deal, Log._log_line(label, text)) for deal in self])
+
+    def _log_created(self):
+        for deal in self:
+            lines = deal.purchase_line_ids | deal.purchase_expense_ids \
+                | deal.sale_line_ids | deal.sale_expense_ids
+            lines._log_post([(deal, text) for text in (
+                lines._log_added() + deal.conversion_ids._log_added())])
+
+    def _log_shares(self):
+        for deal in self:
+            deal.message_post(body=self.env['msr.trade.line']._log_line(
+                _('Partner shares'), ', '.join(
+                    '%s %.2f %%' % (share.partner_id.name, share.percentage)
+                    for share in deal.share_ids) or _('none')))
+
+    def _refresh_shares(self, log=True):
         """Align the partner capital of open trades with the investments.
 
         Closed trades keep the shares they were closed with.
@@ -297,6 +325,8 @@ class TradeDeal(models.Model):
                 for partner_id, amount in capital.items()]
             if commands:
                 deal.write({'share_ids': commands})
+                if log:
+                    deal._log_shares()
 
     def _check_partners_active(self):
         inactive = self.share_ids.partner_id.filtered(

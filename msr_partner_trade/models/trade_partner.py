@@ -14,10 +14,10 @@ class TradePartner(models.Model):
     _order = 'name'
 
     name = fields.Char(required=True, tracking=True)
-    phone = fields.Char()
-    email = fields.Char()
-    note = fields.Text()
-    active = fields.Boolean(default=True)
+    phone = fields.Char(tracking=True)
+    email = fields.Char(tracking=True)
+    note = fields.Text(tracking=True)
+    active = fields.Boolean(default=True, tracking=True)
     company_id = fields.Many2one(
         'res.company', required=True, default=lambda self: self.env.company)
     currency_aed_id = fields.Many2one(
@@ -226,8 +226,13 @@ class TradePartner(models.Model):
 
     @api.model_create_multi
     def create(self, vals_list):
-        return super(TradePartner, self.with_context(
+        partners = super(TradePartner, self.with_context(
             trade_skip_log=True)).create(vals_list).with_env(self.env)
+        for partner in partners:
+            partner.investment_ids._log_post([
+                (partner, text)
+                for text in partner.investment_ids._log_added()])
+        return partners
 
     @api.ondelete(at_uninstall=False)
     def _unlink_except_closed_trades(self):
@@ -239,7 +244,9 @@ class TradePartner(models.Model):
 
     def unlink(self):
         companies = self.company_id
+        open_deals = self._get_open_deals()
         self.share_ids.with_context(trade_allow_cancelled=True).unlink()
+        open_deals._log_shares()
         res = super().unlink()
         self.env['msr.trade.deal']._refresh_open_deals(companies)
         return res
@@ -252,7 +259,7 @@ class TradeInvestment(models.Model):
     _rec_name = 'partner_id'
     _inherit = ['msr.trade.log.mixin']
     _log_parent = 'partner_id'
-    _log_fields = ('move_type', 'date', 'amount', 'rate')
+    _log_fields = ('move_type', 'date', 'amount', 'rate', 'note')
 
     partner_id = fields.Many2one(
         'msr.trade.partner', required=True, ondelete='cascade', index=True)

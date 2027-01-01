@@ -1,3 +1,4 @@
+from odoo import fields
 from odoo.exceptions import AccessError, UserError, ValidationError
 from odoo.tests import Form, TransactionCase, new_test_user, tagged
 
@@ -630,3 +631,60 @@ class TestPartnerTrade(TransactionCase):
         part.write({'conversion_ids': [
             (0, 0, {'amount_inr': 195000, 'rate': 25})]})
         self.assertEqual(rows(), [])
+
+    def _bodies(self, record):
+        self.env.flush_all()
+        self.env.cr.precommit.run()
+        return ' '.join(record.message_ids.mapped(
+            lambda m: '%s %s' % (m.body, ' '.join(
+                '%s>%s' % (t.field_id.name,
+                           t.new_value_char or t.new_value_text
+                           or t.new_value_integer or t.new_value_float)
+                for t in m.sudo().tracking_value_ids))))
+
+    def test_everything_is_logged(self):
+        deal = self._deal(conversion_ids=[])
+        body = self._bodies(deal)
+        self.assertIn('Purchase, Goods, 1 Feb 2026', body.replace(
+            fields.Date.context_today(deal).strftime('%-d %b %Y'),
+            '1 Feb 2026'))
+        self.assertIn('INR 300,000.00', body)
+        deal.note = 'Checked'
+        deal.expected_rate = 24
+        deal.conversion_ids = [(0, 0, {
+            'amount_inr': 295000, 'rate': 25, 'note': 'Exchange'})]
+        body = self._bodies(deal)
+        for text in ('note>Checked', '→ 24.0000', 'stage>Ready to Close',
+                     'AED 11,800.00, Exchange'):
+            self.assertIn(text, body)
+        deal.conversion_ids.note = 'Bank'
+        self.assertIn('Exchange → Bank', self._bodies(deal))
+        # A new investment changes the shares of the open trade.
+        self.env['msr.trade.investment'].create({
+            'partner_id': self.b.id, 'date': '2026-01-15', 'amount': 4000})
+        self.assertIn('A 50.00 %, B 50.00 %', self._bodies(deal))
+        deal.action_close()
+        body = self._bodies(deal)
+        self.assertIn('stage>Closed', body)
+        self.assertIn('profit_aed>1500', body)
+
+        self.a.write({'phone': '123', 'email': 'a@b.c', 'note': 'Hello'})
+        payout = self.env['msr.trade.payout'].create({
+            'partner_id': self.a.id, 'amount': 100, 'note': 'Cash'})
+        payout.write({'currency_id': self.env.ref('base.INR').id, 'rate': 25})
+        body = self._bodies(self.a)
+        for text in ('Investment, 1 Jan 2026, AED 12,000.00', 'phone>123',
+                     'email>a@b.c', 'note>Hello', 'AED 100.00, Cash',
+                     'AED 100.00 → INR 100.00'):
+            self.assertIn(text, body)
+        payout.partner_id = self.b
+        self.assertIn('Removed', self._bodies(self.a))
+        self.assertIn('INR 100.00', self._bodies(self.b))
+
+        loan = self._loan()
+        self._bodies(loan)
+        loan.write({'lender_phone': '555', 'note': 'Urgent'})
+        body = self._bodies(loan)
+        for text in ('AED 1,000.00, Rashid', 'lender_phone>555',
+                     'note>Urgent'):
+            self.assertIn(text, body)

@@ -74,7 +74,7 @@ class TradeConversion(models.Model):
     _description = 'INR to AED Conversion'
     _inherit = ['msr.trade.line.mixin']
     _order = 'date, id'
-    _log_fields = ('date', 'amount_inr', 'rate')
+    _log_fields = ('date', 'amount_inr', 'rate', 'amount_aed', 'note')
 
     date = fields.Date(required=True, default=fields.Date.context_today)
     note = fields.Char()
@@ -93,6 +93,9 @@ class TradeConversion(models.Model):
         ('amount_positive', 'CHECK(amount_inr > 0)',
          'There is no amount left to convert. Enter the sale first.'),
     ]
+
+    def _log_name(self):
+        return _('Conversion')
 
     @api.depends('amount_inr', 'rate')
     def _compute_amount_aed(self):
