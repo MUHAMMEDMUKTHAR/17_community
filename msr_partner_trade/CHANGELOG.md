@@ -1,3 +1,7 @@
+## 17.0.1.9.0 - 2027-01-02
+### Added
+- Dashboard: the total investment, and what each partner has invested
+
 ## 17.0.1.8.0 - 2027-01-02
 ### Added
 - A warning when a rate is more than 15% away from the last one (or, before

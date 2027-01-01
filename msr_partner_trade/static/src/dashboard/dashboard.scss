@@ -83,6 +83,14 @@
         font-weight: 700;
         letter-spacing: -0.02em;
     }
+    .o_mpt_hero_side {
+        padding: 2px 0 2px 12px;
+        border-inline-start: 3px solid var(--mpt-gold);
+
+        > span { display: block; }
+        strong { display: block; font-size: clamp(1.5rem, 6.5vw, 2.25rem); line-height: 1.15; }
+        &:hover strong { text-decoration: underline; }
+    }
     .o_mpt_hero_note { color: #cfe3e1; margin-top: 4px; }
 
     // ----------------------------------------------------------------- body

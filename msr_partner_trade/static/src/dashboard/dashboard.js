@@ -37,6 +37,12 @@ export class PartnerTradeDashboard extends Component {
     get owed() {
         return this.sum(this.state.data.partners, "balance");
     }
+    get invested() {
+        return this.sum(this.state.data.partners, "invested");
+    }
+    get investorCount() {
+        return this.state.data.partners.filter((partner) => partner.invested > 0).length;
+    }
     get loanTotal() {
         return this.sum(this.state.data.loans, "balance_aed");
     }

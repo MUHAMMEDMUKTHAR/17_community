@@ -21,6 +21,11 @@
                                 from <t t-esc="d.trades.closed_count"/> closed <t t-esc="d.trades.closed_count === 1 ? 'trade' : 'trades'"/>
                             </div>
                         </div>
+                        <button type="button" class="o_mpt_hero_side" t-on-click="() => this.open('action_trade_partner')">
+                            <span class="o_mpt_hero_label">Total investment</span>
+                            <strong t-esc="money(invested)"/>
+                            <span class="o_mpt_hero_note">from <t t-esc="investorCount"/> <t t-esc="investorCount === 1 ? 'partner' : 'partners'"/>, now</span>
+                        </button>
                     </div>
                 </div>
             </header>
@@ -98,6 +103,7 @@
                                         <strong t-att-class="{ o_mpt_bad: p.balance &lt; 0 }" t-esc="money(p.balance, 'AED', 2)"/>
                                     </span>
                                 </span>
+                                <span class="o_mpt_sub">Invested <t t-esc="money(p.invested, 'AED', 2)"/></span>
                                 <span class="o_mpt_bar" role="img" t-attf-aria-label="{{ Math.round(takenWidth(p)) }}% of the profit is taken">
                                     <span t-attf-style="width:{{ takenWidth(p) }}%"/>
                                 </span>

@@ -732,3 +732,11 @@ class TestPartnerTrade(TransactionCase):
                       'loan.repayment'):
             record = self.env['msr.trade.' + model].new({'rate': 2550})
             self.assertTrue(record._onchange_rate())
+
+    def test_dashboard_investment(self):
+        self.env['msr.trade.investment'].create({
+            'partner_id': self.a.id, 'amount': 2000, 'move_type': 'out'})
+        rows = self.env['msr.trade.dashboard'].get_data('month')['partners']
+        self.assertEqual(
+            {row['name']: row['invested'] for row in rows},
+            {'A': 10000, 'B': 8000})
