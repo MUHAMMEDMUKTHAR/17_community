@@ -1,6 +1,6 @@
 {
     'name': 'Partner Trade Profit (Dubai - India)',
-    'version': '17.0.1.0.0',
+    'version': '17.0.1.2.0',
     'category': 'Sales',
     'summary': 'Partner investments, AED purchases, INR sales, currency '
                'conversion and profit sharing',
@@ -13,6 +13,9 @@ sells them in India (INR).
 * Sales and sale expenses in INR
 * INR to AED conversion, each with its own rate
 * Profit in AED divided between the partners
+* Profit withdrawals and reinvestment, with the balance per partner
+* Loans: who lent, through whom, what is returned and when
+* Mobile-friendly dashboard
 * PDF reports for the partners
 
 Works without the Accounting, Sales, Purchase or Inventory apps.
@@ -27,8 +30,15 @@ Works without the Accounting, Sales, Purchase or Inventory apps.
         'report/trade_reports.xml',
         'views/trade_deal_views.xml',
         'views/trade_partner_views.xml',
+        'views/trade_payout_views.xml',
+        'views/trade_loan_views.xml',
         'views/menus.xml',
     ],
+    'assets': {
+        'web.assets_backend': [
+            'msr_partner_trade/static/src/dashboard/*',
+        ],
+    },
     'demo': ['demo/demo.xml'],
     'application': True,
 }

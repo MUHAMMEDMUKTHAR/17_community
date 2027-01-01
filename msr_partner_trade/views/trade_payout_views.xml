@@ -1,0 +1,87 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="view_trade_payout_form" model="ir.ui.view">
+        <field name="name">msr.trade.payout.form</field>
+        <field name="model">msr.trade.payout</field>
+        <field name="arch" type="xml">
+            <form>
+                <sheet>
+                    <group>
+                        <field name="is_inr" invisible="1"/>
+                        <field name="currency_aed_id" invisible="1"/>
+                        <field name="partner_id" options="{'no_create': True}"/>
+                        <field name="payout_type" widget="radio" options="{'horizontal': true}"/>
+                        <field name="date"/>
+                        <field name="currency_id" options="{'no_create': True, 'no_open': True}"/>
+                        <field name="amount"/>
+                        <field name="rate" invisible="not is_inr" required="is_inr"/>
+                        <field name="amount_aed" invisible="not is_inr"/>
+                        <field name="profit_balance_aed" invisible="not id"/>
+                        <field name="note" placeholder="Cash, bank transfer, reference..."/>
+                    </group>
+                </sheet>
+            </form>
+        </field>
+    </record>
+    <record id="view_trade_payout_tree" model="ir.ui.view">
+        <field name="name">msr.trade.payout.tree</field>
+        <field name="model">msr.trade.payout</field>
+        <field name="arch" type="xml">
+            <tree>
+                <field name="currency_aed_id" column_invisible="1"/>
+                <field name="currency_id" column_invisible="1"/>
+                <field name="date"/>
+                <field name="partner_id"/>
+                <field name="payout_type" widget="badge" decoration-info="payout_type == 'reinvest'"/>
+                <field name="amount"/>
+                <field name="amount_aed" sum="Total"/>
+                <field name="note"/>
+            </tree>
+        </field>
+    </record>
+    <record id="view_trade_payout_kanban" model="ir.ui.view">
+        <field name="name">msr.trade.payout.kanban</field>
+        <field name="model">msr.trade.payout</field>
+        <field name="arch" type="xml">
+            <kanban class="o_kanban_mobile">
+                                            <field name="currency_aed_id"/>
+                                            <templates>
+                                                <t t-name="kanban-box">
+                                                    <div class="oe_kanban_global_click">
+                                                        <div class="d-flex justify-content-between">
+                                                            <strong><field name="partner_id"/></strong>
+                                                            <strong class="text-nowrap ms-2"><field name="amount_aed"/></strong>
+                                                        </div>
+                                                        <div class="text-muted"><field name="date"/> · <field name="payout_type"/> <field name="note"/></div>
+                                                    </div>
+                                                </t>
+                                            </templates>
+                                        </kanban>
+        </field>
+    </record>
+    <record id="view_trade_payout_search" model="ir.ui.view">
+        <field name="name">msr.trade.payout.search</field>
+        <field name="model">msr.trade.payout</field>
+        <field name="arch" type="xml">
+            <search>
+                <field name="partner_id"/>
+                <filter name="withdraw" string="Withdrawn" domain="[('payout_type', '=', 'withdraw')]"/>
+                <filter name="reinvest" string="Reinvested" domain="[('payout_type', '=', 'reinvest')]"/>
+                <separator/>
+                <filter name="date" string="Date" date="date"/>
+                <group>
+                    <filter name="group_partner" string="Partner" context="{'group_by': 'partner_id'}"/>
+                </group>
+            </search>
+        </field>
+    </record>
+    <record id="action_trade_payout" model="ir.actions.act_window">
+        <field name="name">Profit Withdrawals</field>
+        <field name="res_model">msr.trade.payout</field>
+        <field name="view_mode">tree,kanban,form</field>
+        <field name="help" type="html">
+            <p class="o_view_nocontent_smiling_face">No profit taken yet</p>
+            <p>When a partner takes profit, or adds it to the investment, record it here.</p>
+        </field>
+    </record>
+</odoo>

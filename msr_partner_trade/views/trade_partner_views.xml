@@ -5,6 +5,10 @@
         <field name="model">msr.trade.partner</field>
         <field name="arch" type="xml">
             <form>
+                <header>
+                    <button name="action_withdraw_profit" type="object" string="Withdraw Profit" class="oe_highlight"
+                            invisible="not id or profit_balance_aed &lt;= 0" groups="msr_partner_trade.group_trade_manager"/>
+                </header>
                 <sheet>
                     <widget name="web_ribbon" title="Archived" bg_color="text-bg-danger" invisible="active"/>
                     <field name="active" invisible="1"/>
@@ -23,15 +27,18 @@
                             <label for="percentage"/>
                             <div><field name="percentage" class="oe_inline"/> %</div>
                             <field name="profit_closed_aed"/>
+                            <field name="profit_taken_aed"/>
+                            <field name="profit_balance_aed" class="fw-bold" decoration-danger="profit_balance_aed &lt; 0"/>
                         </group>
                     </group>
                     <notebook>
                         <page string="Investments" name="investments">
-                            <field name="investment_ids">
+                            <field name="investment_ids" mode="tree,kanban">
                                 <tree editable="bottom">
                                     <field name="is_inr" column_invisible="1"/>
                                     <field name="currency_aed_id" column_invisible="1"/>
                                     <field name="date"/>
+                                    <field name="payout_id" column_invisible="1"/>
                                     <field name="move_type"/>
                                     <field name="currency_id" options="{'no_create': True, 'no_open': True}"/>
                                     <field name="amount"/>
@@ -39,6 +46,20 @@
                                     <field name="signed_amount_aed" sum="Total"/>
                                     <field name="note"/>
                                 </tree>
+                                <kanban class="o_kanban_mobile">
+                                            <field name="currency_aed_id"/>
+                                            <templates>
+                                                <t t-name="kanban-box">
+                                                    <div class="oe_kanban_global_click">
+                                                        <div class="d-flex justify-content-between">
+                                                            <strong><field name="move_type"/></strong>
+                                                            <strong class="text-nowrap ms-2"><field name="signed_amount_aed"/></strong>
+                                                        </div>
+                                                        <div class="text-muted"><field name="date"/> <field name="note"/></div>
+                                                    </div>
+                                                </t>
+                                            </templates>
+                                        </kanban>
                                 <form>
                                     <group>
                                         <field name="is_inr" invisible="1"/>
@@ -54,16 +75,76 @@
                                 </form>
                             </field>
                         </page>
+                        <page string="Profit Withdrawals" name="payouts">
+                            <field name="payout_ids" mode="tree,kanban">
+                                <tree editable="bottom">
+                                    <field name="is_inr" column_invisible="1"/>
+                                    <field name="currency_aed_id" column_invisible="1"/>
+                                    <field name="date"/>
+                                    <field name="payout_type"/>
+                                    <field name="currency_id" options="{'no_create': True, 'no_open': True}"/>
+                                    <field name="amount"/>
+                                    <field name="rate" invisible="not is_inr" required="is_inr"/>
+                                    <field name="amount_aed" sum="Total"/>
+                                    <field name="note"/>
+                                </tree>
+                                <kanban class="o_kanban_mobile">
+                                            <field name="currency_aed_id"/>
+                                            <templates>
+                                                <t t-name="kanban-box">
+                                                    <div class="oe_kanban_global_click">
+                                                        <div class="d-flex justify-content-between">
+                                                            <strong><field name="payout_type"/></strong>
+                                                            <strong class="text-nowrap ms-2"><field name="amount_aed"/></strong>
+                                                        </div>
+                                                        <div class="text-muted"><field name="date"/> <field name="note"/></div>
+                                                    </div>
+                                                </t>
+                                            </templates>
+                                        </kanban>
+                                <form>
+                                    <group>
+                                        <field name="is_inr" invisible="1"/>
+                                        <field name="currency_aed_id" invisible="1"/>
+                                        <field name="payout_type" widget="radio" options="{'horizontal': true}"/>
+                                        <field name="date"/>
+                                        <field name="currency_id" options="{'no_create': True, 'no_open': True}"/>
+                                        <field name="amount"/>
+                                        <field name="rate" invisible="not is_inr" required="is_inr"/>
+                                        <field name="amount_aed" invisible="not is_inr"/>
+                                        <field name="note"/>
+                                    </group>
+                                </form>
+                            </field>
+                        </page>
                         <page string="Profit Shares" name="shares">
-                            <field name="share_ids" readonly="1">
+                            <field name="share_ids" readonly="1" mode="tree,kanban">
                                 <tree>
                                     <field name="currency_aed_id" column_invisible="1"/>
                                     <field name="date"/>
                                     <field name="deal_id"/>
                                     <field name="percentage"/>
-                                    <field name="amount_aed"/>
-                                    <field name="state" widget="badge" decoration-info="state == 'open'" decoration-success="state == 'done'"/>
+                                    <field name="expected_known" column_invisible="1"/>
+                                    <field name="expected_amount_aed" invisible="not expected_known"/>
+                                    <field name="amount_aed" invisible="state != 'done'" sum="Total"/>
+                                    <field name="state" string="Status" widget="badge" decoration-info="state == 'open'" decoration-success="state == 'done'"/>
                                 </tree>
+                                <kanban class="o_kanban_mobile">
+                                    <field name="currency_aed_id"/>
+                                    <field name="expected_known"/>
+                                    <templates>
+                                        <t t-name="kanban-box">
+                                            <div>
+                                                <div class="d-flex justify-content-between">
+                                                    <strong><field name="deal_id"/></strong>
+                                                    <strong class="text-nowrap ms-2" invisible="state != 'done'"><field name="amount_aed"/></strong>
+                                                    <span class="text-nowrap ms-2 text-muted" invisible="not expected_known">expected <field name="expected_amount_aed"/></span>
+                                                </div>
+                                                <div class="text-muted"><field name="date"/> · <field name="percentage"/> % · <field name="state"/></div>
+                                            </div>
+                                        </t>
+                                    </templates>
+                                </kanban>
                             </field>
                         </page>
                         <page string="Notes" name="notes">
@@ -89,7 +170,32 @@
                 <field name="invested_aed" sum="Total"/>
                 <field name="percentage" sum="Total"/>
                 <field name="profit_closed_aed" sum="Total"/>
+                <field name="profit_taken_aed" sum="Total"/>
+                <field name="profit_balance_aed" sum="Total" decoration-bf="1" decoration-danger="profit_balance_aed &lt; 0"/>
             </tree>
+        </field>
+    </record>
+    <record id="view_trade_partner_kanban" model="ir.ui.view">
+        <field name="name">msr.trade.partner.kanban</field>
+        <field name="model">msr.trade.partner</field>
+        <field name="arch" type="xml">
+            <kanban class="o_kanban_mobile">
+                <field name="currency_aed_id"/>
+                <templates>
+                    <t t-name="kanban-box">
+                        <div class="oe_kanban_global_click">
+                            <div class="d-flex justify-content-between mb-1">
+                                <strong class="fs-5"><field name="name"/></strong>
+                                <strong><field name="percentage"/> %</strong>
+                            </div>
+                            <div class="d-flex justify-content-between"><span>Invested</span><field name="invested_aed"/></div>
+                            <div class="d-flex justify-content-between"><span>Profit</span><field name="profit_closed_aed"/></div>
+                            <div class="d-flex justify-content-between"><span>Taken</span><field name="profit_taken_aed"/></div>
+                            <div class="d-flex justify-content-between fw-bold"><span>Balance</span><field name="profit_balance_aed"/></div>
+                        </div>
+                    </t>
+                </templates>
+            </kanban>
         </field>
     </record>
     <record id="view_trade_partner_search" model="ir.ui.view">
@@ -105,7 +211,7 @@
     <record id="action_trade_partner" model="ir.actions.act_window">
         <field name="name">Partners</field>
         <field name="res_model">msr.trade.partner</field>
-        <field name="view_mode">tree,form</field>
+        <field name="view_mode">tree,kanban,form</field>
         <field name="help" type="html">
             <p class="o_view_nocontent_smiling_face">Add a partner</p>
             <p>Enter how much each partner invested. The share percentage is calculated from it.</p>

@@ -23,6 +23,11 @@ class TradeDeal(models.Model):
     state = fields.Selection(
         [('open', 'Open'), ('done', 'Closed')], default='open',
         required=True, readonly=True, copy=False, tracking=True)
+    stage = fields.Selection(
+        [('purchase', 'Purchase'), ('sale', 'Sold'),
+         ('convert', 'Converting'), ('ready', 'Ready to Close'),
+         ('done', 'Closed')],
+        string='Status', compute='_compute_amounts', store=True)
     date_closed = fields.Date(readonly=True, copy=False)
     note = fields.Text()
     currency_aed_id = fields.Many2one(
@@ -50,6 +55,9 @@ class TradeDeal(models.Model):
         'msr.trade.conversion', 'deal_id', string='Conversions')
     share_ids = fields.One2many(
         'msr.trade.share', 'deal_id', string='Partner Shares', copy=False)
+
+    loan_ids = fields.One2many(
+        'msr.trade.loan', 'deal_id', string='Loans', copy=False)
 
     purchase_aed = fields.Monetary(
         string='Purchase (AED)', currency_field='currency_aed_id',
@@ -81,7 +89,24 @@ class TradeDeal(models.Model):
     profit_aed = fields.Monetary(
         string='Profit (AED)', currency_field='currency_aed_id',
         compute='_compute_amounts', store=True,
-        help='AED received from conversions - purchase - purchase expenses.')
+        help='AED received from conversions - purchase - purchase expenses. '
+             'Set when the trade is closed.')
+    expected_rate = fields.Float(
+        string='Expected Rate (INR per 1 AED)', digits=(16, 4),
+        compute='_compute_expected_rate', store=True, readonly=False,
+        help='Used only to estimate the profit on the rupees that are not '
+             'converted yet. Starts with the last rate used.')
+    expected_known = fields.Boolean(compute='_compute_amounts', store=True)
+    expected_profit_aed = fields.Monetary(
+        string='Expected Profit (AED)', currency_field='currency_aed_id',
+        compute='_compute_amounts', store=True,
+        help='Profit of an open trade if the remaining rupees are converted '
+             'at the expected rate.')
+    available_cash_aed = fields.Monetary(
+        string='Cash Available (AED)', currency_field='currency_aed_id',
+        compute='_compute_available_cash_aed',
+        help='Investments + loans + AED received - costs of all trades - '
+             'profit withdrawals - returned loans.')
 
     def _compute_currencies(self):
         self.currency_aed_id = self.env.ref('base.AED')
@@ -89,8 +114,11 @@ class TradeDeal(models.Model):
 
     @api.depends('purchase_line_ids.amount', 'purchase_expense_ids.amount',
                  'sale_line_ids.amount', 'sale_expense_ids.amount',
-                 'conversion_ids.amount_inr', 'conversion_ids.amount_aed')
+                 'conversion_ids.amount_inr', 'conversion_ids.amount_aed',
+                 'expected_rate', 'state')
     def _compute_amounts(self):
+        aed = self.env.ref('base.AED')
+        inr = self.env.ref('base.INR')
         for deal in self:
             deal.purchase_aed = sum(deal.purchase_line_ids.mapped('amount'))
             deal.purchase_expense_aed = sum(
@@ -103,7 +131,57 @@ class TradeDeal(models.Model):
             deal.converted_inr = sum(deal.conversion_ids.mapped('amount_inr'))
             deal.balance_inr = deal.net_sale_inr - deal.converted_inr
             deal.received_aed = sum(deal.conversion_ids.mapped('amount_aed'))
-            deal.profit_aed = deal.received_aed - deal.cost_aed
+            closed = deal.state == 'done'
+            result = deal.received_aed - deal.cost_aed
+            deal.profit_aed = result if closed else 0.0
+            pending = inr.compare_amounts(deal.balance_inr, 0) > 0
+            deal.expected_known = bool(
+                not closed and deal.sale_inr
+                and (not pending or deal.expected_rate > 0))
+            if deal.expected_known:
+                if pending:
+                    result += deal.balance_inr / deal.expected_rate
+                deal.expected_profit_aed = aed.round(result)
+            else:
+                deal.expected_profit_aed = 0.0
+            if closed:
+                deal.stage = 'done'
+            elif not deal.purchase_aed or not deal.sale_inr:
+                deal.stage = 'purchase'
+            elif not pending:
+                deal.stage = 'ready'
+            else:
+                deal.stage = 'convert' if deal.converted_inr else 'sale'
+
+    @api.depends('conversion_ids.rate', 'conversion_ids.date', 'company_id')
+    def _compute_expected_rate(self):
+        for deal in self:
+            used = deal.conversion_ids.filtered(lambda line: line.rate > 0)
+            if used:
+                deal.expected_rate = used.sorted(
+                    lambda line: line.date or fields.Date.today())[-1].rate
+            elif not deal.expected_rate:
+                deal.expected_rate = self.env['msr.trade.conversion'].search(
+                    [('company_id', '=', deal.company_id.id)],
+                    order='date desc, id desc', limit=1).rate
+
+    @api.depends('cost_aed', 'received_aed', 'company_id')
+    def _compute_available_cash_aed(self):
+        for deal in self:
+            # Saved figures of everything else + what is on screen here.
+            deal.available_cash_aed = deal.company_id._trade_cash_aed(
+                skip_deal=deal._origin) + deal.received_aed - deal.cost_aed
+
+    @api.constrains('date')
+    def _check_line_dates(self):
+        for deal in self:
+            lines = deal.sale_line_ids.mapped('date') + \
+                deal.conversion_ids.mapped('date')
+            if lines and min(lines) < deal.date:
+                raise ValidationError(_(
+                    '%(deal)s: a sale or conversion is dated %(date)s, before '
+                    'the purchase date %(purchase)s.', deal=deal.name,
+                    date=min(lines), purchase=deal.date))
 
     @api.constrains('converted_inr', 'net_sale_inr')
     def _check_converted(self):
@@ -128,14 +206,16 @@ class TradeDeal(models.Model):
             company_id = vals.get('company_id') or self.env.company.id
             vals['name'] = self.env['ir.sequence'].with_company(
                 company_id).next_by_code('msr.trade.deal') or 'New'
-        deals = super().create(vals_list)
+        # Lines entered together with a new trade are not logged one by one.
+        deals = super(TradeDeal, self.with_context(
+            trade_skip_log=True)).create(vals_list).with_env(self.env)
         deals._refresh_shares()
         return deals
 
     def write(self, vals):
         locked = {'title', 'date', 'company_id', 'purchase_line_ids',
                   'purchase_expense_ids', 'sale_line_ids', 'sale_expense_ids',
-                  'conversion_ids', 'share_ids'}
+                  'conversion_ids', 'share_ids', 'expected_rate'}
         if locked & set(vals):
             self._check_open()
         res = super().write(vals)
@@ -188,6 +268,21 @@ class TradeDeal(models.Model):
                 for partner_id, amount in capital.items()]
             if commands:
                 deal.write({'share_ids': commands})
+
+    def action_record_loan(self):
+        self.ensure_one()
+        return {
+            'type': 'ir.actions.act_window',
+            'name': _('Record Loan'),
+            'res_model': 'msr.trade.loan',
+            'view_mode': 'form',
+            'target': 'new',
+            'context': {
+                'default_deal_id': self.id,
+                'default_date': self.date,
+                'default_amount': max(-self.available_cash_aed, 0.0),
+            },
+        }
 
     def action_close(self):
         self._check_open()

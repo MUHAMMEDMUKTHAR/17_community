@@ -5,6 +5,8 @@ from odoo.exceptions import ValidationError
 class TradeLineMixin(models.AbstractModel):
     _name = 'msr.trade.line.mixin'
     _description = 'Trade Line Lock'
+    _inherit = ['msr.trade.log.mixin']
+    _log_parent = 'deal_id'
 
     deal_id = fields.Many2one(
         'msr.trade.deal', string='Trade', required=True, ondelete='cascade',
@@ -33,6 +35,7 @@ class TradeLine(models.Model):
     _description = 'Trade Purchase, Sale or Expense'
     _inherit = ['msr.trade.line.mixin']
     _order = 'date, id'
+    _log_fields = ('line_type', 'name', 'date', 'amount')
 
     line_type = fields.Selection([
         ('purchase', 'Purchase'),
@@ -51,6 +54,10 @@ class TradeLine(models.Model):
          'The amount must be greater than zero.'),
     ]
 
+    @api.constrains('date', 'line_type', 'deal_id')
+    def _check_date(self):
+        self.deal_id._check_line_dates()
+
     @api.depends('line_type')
     def _compute_currency_id(self):
         aed = self.env.ref('base.AED')
@@ -65,6 +72,7 @@ class TradeConversion(models.Model):
     _description = 'INR to AED Conversion'
     _inherit = ['msr.trade.line.mixin']
     _order = 'date, id'
+    _log_fields = ('date', 'amount_inr', 'rate')
 
     date = fields.Date(required=True, default=fields.Date.context_today)
     note = fields.Char()
@@ -90,6 +98,10 @@ class TradeConversion(models.Model):
         for line in self:
             line.amount_aed = aed.round(
                 line.amount_inr / line.rate) if line.rate > 0 else 0.0
+
+    @api.constrains('date', 'deal_id')
+    def _check_date(self):
+        self.deal_id._check_line_dates()
 
     @api.constrains('rate')
     def _check_rate(self):
@@ -118,7 +130,12 @@ class TradeShare(models.Model):
         store=True, group_operator=None)
     amount_aed = fields.Monetary(
         string='Profit Share (AED)', currency_field='currency_aed_id',
-        compute='_compute_share', store=True)
+        compute='_compute_share', store=True,
+        help='Share of the final profit. Zero until the trade is closed.')
+    expected_amount_aed = fields.Monetary(
+        string='Expected Share (AED)', currency_field='currency_aed_id',
+        compute='_compute_share', store=True, group_operator=None)
+    expected_known = fields.Boolean(related='deal_id.expected_known')
 
     _sql_constraints = [
         ('partner_uniq', 'UNIQUE(deal_id, partner_id)',
@@ -126,24 +143,31 @@ class TradeShare(models.Model):
     ]
 
     @api.depends('invested_aed', 'deal_id.share_ids.invested_aed',
-                 'deal_id.profit_aed')
+                 'deal_id.profit_aed', 'deal_id.expected_profit_aed')
     def _compute_share(self):
-        aed = self.env.ref('base.AED')
         self.percentage = 0.0
         self.amount_aed = 0.0
+        self.expected_amount_aed = 0.0
         for deal in self.deal_id:
             shares = deal.share_ids
             total = sum(shares.mapped('invested_aed'))
             if not total:
                 continue
-            amounts = [aed.round(deal.profit_aed * share.invested_aed / total)
-                       for share in shares]
-            # The biggest investor absorbs the rounding difference, so the
-            # shares always add up to the profit.
-            biggest = max(range(len(shares)),
-                          key=lambda i: shares[i].invested_aed)
-            amounts[biggest] += deal.profit_aed - sum(amounts)
-            for share, amount in zip(shares, amounts):
-                if share in self:
-                    share.percentage = share.invested_aed / total * 100
-                    share.amount_aed = aed.round(amount)
+            final = shares._split_amount(deal.profit_aed)
+            expected = shares._split_amount(deal.expected_profit_aed)
+            for share in shares & self:
+                share.percentage = share.invested_aed / total * 100
+                share.amount_aed = final[share]
+                share.expected_amount_aed = expected[share]
+
+    def _split_amount(self, amount):
+        """Split by invested capital; the parts always add up to amount."""
+        aed = self.env.ref('base.AED')
+        total = sum(self.mapped('invested_aed'))
+        parts = {share: aed.round(amount * share.invested_aed / total)
+                 for share in self}
+        # The biggest investor absorbs the rounding difference.
+        biggest = max(self, key=lambda share: share.invested_aed)
+        parts[biggest] = aed.round(
+            parts[biggest] + amount - sum(parts.values()))
+        return parts

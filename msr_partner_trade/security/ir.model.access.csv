@@ -11,3 +11,9 @@ access_trade_conversion_viewer,msr.trade.conversion viewer,model_msr_trade_conve
 access_trade_conversion_manager,msr.trade.conversion manager,model_msr_trade_conversion,group_trade_manager,1,1,1,1
 access_trade_share_viewer,msr.trade.share viewer,model_msr_trade_share,group_trade_viewer,1,0,0,0
 access_trade_share_manager,msr.trade.share manager,model_msr_trade_share,group_trade_manager,1,1,1,1
+access_trade_payout_viewer,msr.trade.payout viewer,model_msr_trade_payout,group_trade_viewer,1,0,0,0
+access_trade_payout_manager,msr.trade.payout manager,model_msr_trade_payout,group_trade_manager,1,1,1,1
+access_trade_loan_viewer,msr.trade.loan viewer,model_msr_trade_loan,group_trade_viewer,1,0,0,0
+access_trade_loan_manager,msr.trade.loan manager,model_msr_trade_loan,group_trade_manager,1,1,1,1
+access_trade_loan_repayment_viewer,msr.trade.loan.repayment viewer,model_msr_trade_loan_repayment,group_trade_viewer,1,0,0,0
+access_trade_loan_repayment_manager,msr.trade.loan.repayment manager,model_msr_trade_loan_repayment,group_trade_manager,1,1,1,1

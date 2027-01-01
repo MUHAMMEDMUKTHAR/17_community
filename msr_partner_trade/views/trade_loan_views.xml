@@ -1,0 +1,210 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="view_trade_loan_form" model="ir.ui.view">
+        <field name="name">msr.trade.loan.form</field>
+        <field name="model">msr.trade.loan</field>
+        <field name="arch" type="xml">
+            <form>
+                <header>
+                    <button name="action_repay" type="object" string="Return Money" class="oe_highlight"
+                            invisible="not id or state == 'repaid'" groups="msr_partner_trade.group_trade_manager"/>
+                    <field name="state" widget="statusbar"/>
+                </header>
+                <sheet>
+                    <widget name="web_ribbon" title="Overdue" bg_color="text-bg-danger" invisible="not is_overdue"/>
+                    <field name="is_overdue" invisible="1"/>
+                    <field name="is_inr" invisible="1"/>
+                    <field name="currency_aed_id" invisible="1"/>
+                    <div class="oe_title">
+                        <h1><field name="name"/></h1>
+                    </div>
+                    <group>
+                        <group string="From">
+                            <field name="lender_type" widget="radio" options="{'horizontal': true}"/>
+                            <field name="lender_partner_id" options="{'no_create': True}"
+                                   invisible="lender_type != 'partner'" required="lender_type == 'partner'"/>
+                            <field name="lender_name" invisible="lender_type != 'other'" required="lender_type == 'other'"/>
+                            <field name="lender_phone" widget="phone" invisible="lender_type != 'other'"/>
+                            <field name="care_of_partner_id" options="{'no_create': True}"
+                                   invisible="lender_type != 'other'" required="lender_type == 'other'"/>
+                            <field name="deal_id" options="{'no_create': True}"/>
+                            <field name="company_id" groups="base.group_multi_company"/>
+                        </group>
+                        <group string="Amount">
+                            <field name="currency_id" options="{'no_create': True, 'no_open': True}"/>
+                            <field name="amount"/>
+                            <field name="rate" invisible="not is_inr" required="is_inr"/>
+                            <field name="amount_aed" invisible="not is_inr"/>
+                            <field name="date"/>
+                            <field name="due_date"/>
+                            <field name="repaid" invisible="not id"/>
+                            <field name="balance" class="fw-bold" invisible="not id"/>
+                            <field name="date_repaid" invisible="not date_repaid"/>
+                        </group>
+                    </group>
+                    <notebook>
+                        <page string="Returned" name="repayments" invisible="not id">
+                            <field name="repayment_ids" mode="tree,kanban" context="{'default_amount': balance, 'default_rate': rate}">
+                                <tree editable="bottom">
+                                    <field name="currency_id" column_invisible="1"/>
+                                    <field name="currency_aed_id" column_invisible="1"/>
+                                    <field name="date"/>
+                                    <field name="amount" sum="Total"/>
+                                    <field name="rate" column_invisible="not parent.is_inr"/>
+                                    <field name="amount_aed" column_invisible="not parent.is_inr" sum="Total"/>
+                                    <field name="note"/>
+                                </tree>
+                                <kanban class="o_kanban_mobile">
+                                    <field name="currency_id"/>
+                                    <templates>
+                                        <t t-name="kanban-box">
+                                            <div class="oe_kanban_global_click">
+                                                <div class="d-flex justify-content-between">
+                                                    <strong><field name="date"/></strong>
+                                                    <strong class="text-nowrap ms-2"><field name="amount"/></strong>
+                                                </div>
+                                                <div class="text-muted"><field name="note"/></div>
+                                            </div>
+                                        </t>
+                                    </templates>
+                                </kanban>
+                                <form>
+                                    <group>
+                                        <field name="currency_id" invisible="1"/>
+                                        <field name="is_inr" invisible="1"/>
+                                        <field name="date"/>
+                                        <field name="amount"/>
+                                        <field name="rate" invisible="not is_inr" required="is_inr"/>
+                                        <field name="note"/>
+                                    </group>
+                                </form>
+                            </field>
+                        </page>
+                        <page string="Notes" name="notes">
+                            <field name="note"/>
+                        </page>
+                    </notebook>
+                </sheet>
+                <div class="oe_chatter">
+                    <field name="message_follower_ids"/>
+                    <field name="activity_ids"/>
+                    <field name="message_ids"/>
+                </div>
+            </form>
+        </field>
+    </record>
+
+    <record id="view_trade_loan_repayment_form" model="ir.ui.view">
+        <field name="name">msr.trade.loan.repayment.form</field>
+        <field name="model">msr.trade.loan.repayment</field>
+        <field name="arch" type="xml">
+            <form>
+                <sheet>
+                    <group>
+                        <field name="currency_id" invisible="1"/>
+                        <field name="is_inr" invisible="1"/>
+                        <field name="loan_id" readonly="1" force_save="1" options="{'no_open': True}"/>
+                        <field name="date"/>
+                        <field name="amount"/>
+                        <field name="rate" invisible="not is_inr" required="is_inr"/>
+                        <field name="note" placeholder="Cash, bank transfer, reference..."/>
+                    </group>
+                </sheet>
+            </form>
+        </field>
+    </record>
+
+    <record id="view_trade_loan_tree" model="ir.ui.view">
+        <field name="name">msr.trade.loan.tree</field>
+        <field name="model">msr.trade.loan</field>
+        <field name="arch" type="xml">
+            <tree decoration-danger="is_overdue" decoration-muted="state == 'repaid'">
+                <field name="currency_id" column_invisible="1"/>
+                <field name="currency_aed_id" column_invisible="1"/>
+                <field name="is_overdue" column_invisible="1"/>
+                <field name="name" optional="show"/>
+                <field name="date"/>
+                <field name="lender"/>
+                <field name="care_of_partner_id"/>
+                <field name="deal_id" optional="hide"/>
+                <field name="amount"/>
+                <field name="repaid"/>
+                <field name="balance"/>
+                <field name="balance_aed" sum="Total"/>
+                <field name="due_date"/>
+                <field name="date_repaid"/>
+                <field name="state" widget="badge" decoration-warning="state == 'open'" decoration-info="state == 'partial'" decoration-success="state == 'repaid'"/>
+            </tree>
+        </field>
+    </record>
+    <record id="view_trade_loan_kanban" model="ir.ui.view">
+        <field name="name">msr.trade.loan.kanban</field>
+        <field name="model">msr.trade.loan</field>
+        <field name="arch" type="xml">
+            <kanban class="o_kanban_mobile">
+                <field name="currency_id"/>
+                <field name="state"/>
+                <field name="is_overdue"/>
+                <field name="care_of_partner_id"/>
+                <field name="due_date"/>
+                <templates>
+                    <t t-name="kanban-box">
+                        <div class="oe_kanban_global_click">
+                            <div class="d-flex justify-content-between">
+                                <strong><field name="lender"/></strong>
+                                <field name="state" widget="label_selection" options="{'classes': {'open': 'warning', 'partial': 'info', 'repaid': 'success'}}"/>
+                            </div>
+                            <div class="text-muted" t-if="record.care_of_partner_id.raw_value">c/o <field name="care_of_partner_id"/></div>
+                            <div class="d-flex justify-content-between mt-1">
+                                <span>Borrowed <field name="date"/></span><field name="amount"/>
+                            </div>
+                            <div class="d-flex justify-content-between fw-bold" invisible="state == 'repaid'">
+                                <span>Still to return</span><field name="balance"/>
+                            </div>
+                            <div invisible="state != 'repaid'">Returned on <field name="date_repaid"/></div>
+                            <div t-if="record.due_date.raw_value" invisible="state == 'repaid'">
+                                <span invisible="is_overdue" class="text-muted">Return by <field name="due_date"/></span>
+                                <span invisible="not is_overdue" class="text-danger fw-bold">Overdue since <field name="due_date"/></span>
+                            </div>
+                        </div>
+                    </t>
+                </templates>
+            </kanban>
+        </field>
+    </record>
+    <record id="view_trade_loan_search" model="ir.ui.view">
+        <field name="name">msr.trade.loan.search</field>
+        <field name="model">msr.trade.loan</field>
+        <field name="arch" type="xml">
+            <search>
+                <field name="lender"/>
+                <field name="care_of_partner_id"/>
+                <field name="name"/>
+                <filter name="unpaid" string="Not Returned" domain="[('state', '!=', 'repaid')]"/>
+                <filter name="repaid" string="Returned" domain="[('state', '=', 'repaid')]"/>
+                <filter name="overdue" string="Overdue" domain="[('state', '!=', 'repaid'), ('due_date', '&lt;', context_today().strftime('%Y-%m-%d'))]"/>
+                <separator/>
+                <filter name="date" string="Borrowed On" date="date"/>
+                <group>
+                    <filter name="group_lender" string="Lender" context="{'group_by': 'lender'}"/>
+                    <filter name="group_care_of" string="Care Of" context="{'group_by': 'care_of_partner_id'}"/>
+                    <filter name="group_state" string="Status" context="{'group_by': 'state'}"/>
+                </group>
+            </search>
+        </field>
+    </record>
+    <record id="action_trade_loan" model="ir.actions.act_window">
+        <field name="name">Loans</field>
+        <field name="res_model">msr.trade.loan</field>
+        <field name="view_mode">tree,kanban,form</field>
+        <field name="context">{'search_default_unpaid': 1}</field>
+        <field name="help" type="html">
+            <p class="o_view_nocontent_smiling_face">No loans to return</p>
+            <p>When a purchase needs more money than is available, record here who lent it, through whom, and when it was returned.</p>
+        </field>
+    </record>
+    <record id="action_trade_dashboard" model="ir.actions.client">
+        <field name="name">Dashboard</field>
+        <field name="tag">msr_partner_trade.dashboard</field>
+    </record>
+</odoo>

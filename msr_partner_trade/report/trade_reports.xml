@@ -34,10 +34,10 @@
                         <h3><span t-field="o.name"/> - <span t-field="o.title"/></h3>
                         <p>
                             Purchase date: <span t-field="o.date"/><br/>
-                            Status: <span t-field="o.state"/>
+                            Status: <span t-field="o.stage"/>
                             <t t-if="o.date_closed"> on <span t-field="o.date_closed"/></t>
                         </p>
-                        <p t-if="o.state == 'open'"><strong>This trade is still open. The profit below is not final.</strong></p>
+                        <p t-if="o.state == 'open'"><strong>This trade is still open. The profit below is an estimate.</strong></p>
 
                         <h5>1. Purchase</h5>
                         <table class="table table-sm">
@@ -89,7 +89,8 @@
                                 <tbody>
                                     <tr><td>AED received</td><td class="text-end"><span t-field="o.received_aed"/></td></tr>
                                     <tr><td>Total cost</td><td class="text-end"><span t-field="o.cost_aed"/></td></tr>
-                                    <tr><td><strong>Profit</strong></td><td class="text-end"><strong t-field="o.profit_aed"/></td></tr>
+                                    <tr t-if="o.state == 'done'"><td><strong>Profit</strong></td><td class="text-end"><strong t-field="o.profit_aed"/></td></tr>
+                                    <tr t-elif="o.expected_known"><td><strong>Expected profit</strong></td><td class="text-end"><strong t-field="o.expected_profit_aed"/></td></tr>
                                 </tbody>
                             </table>
                             <table class="table table-sm">
@@ -99,7 +100,10 @@
                                         <td><span t-field="share.partner_id.name"/></td>
                                         <td class="text-end"><span t-field="share.invested_aed"/></td>
                                         <td class="text-end"><span t-field="share.percentage"/> %</td>
-                                        <td class="text-end"><strong t-field="share.amount_aed"/></td>
+                                        <td class="text-end">
+                                            <strong t-if="o.state == 'done'" t-field="share.amount_aed"/>
+                                            <t t-elif="o.expected_known"><span t-field="share.expected_amount_aed"/> (expected)</t>
+                                        </td>
                                     </tr>
                                 </tbody>
                             </table>
@@ -120,7 +124,9 @@
                             <tbody>
                                 <tr><td>Invested</td><td class="text-end"><span t-field="o.invested_aed"/></td></tr>
                                 <tr><td>Current share</td><td class="text-end"><span t-field="o.percentage"/> %</td></tr>
-                                <tr><td><strong>Profit from closed trades</strong></td><td class="text-end"><strong t-field="o.profit_closed_aed"/></td></tr>
+                                <tr><td>Profit from closed trades</td><td class="text-end"><span t-field="o.profit_closed_aed"/></td></tr>
+                                <tr><td>Profit taken</td><td class="text-end"><span t-field="o.profit_taken_aed"/></td></tr>
+                                <tr><td><strong>Profit balance</strong></td><td class="text-end"><strong t-field="o.profit_balance_aed"/></td></tr>
                             </tbody>
                         </table>
                         <h5>Investments</h5>
@@ -148,6 +154,21 @@
                                 </tr>
                             </tbody>
                         </table>
+                        <t t-if="o.payout_ids">
+                            <h5>Profit withdrawals</h5>
+                            <table class="table table-sm">
+                                <thead><tr><th>Date</th><th>Type</th><th>Note</th><th class="text-end">Amount</th><th class="text-end">In AED</th></tr></thead>
+                                <tbody>
+                                    <tr t-foreach="o.payout_ids.sorted('date')" t-as="line">
+                                        <td><span t-field="line.date"/></td>
+                                        <td><span t-field="line.payout_type"/></td>
+                                        <td><span t-field="line.note"/></td>
+                                        <td class="text-end"><span t-field="line.amount"/><t t-if="line.is_inr"> @ <span t-field="line.rate"/></t></td>
+                                        <td class="text-end"><span t-field="line.amount_aed"/></td>
+                                    </tr>
+                                </tbody>
+                            </table>
+                        </t>
                     </div>
                 </t>
             </t>

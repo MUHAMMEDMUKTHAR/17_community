@@ -7,18 +7,27 @@
             <form>
                 <header>
                     <button name="action_close" type="object" string="Close Trade" class="oe_highlight"
-                            invisible="state != 'open' or not id" groups="msr_partner_trade.group_trade_manager"
+                            invisible="stage != 'ready' or not id" groups="msr_partner_trade.group_trade_manager"
                             confirm="Close this trade? The partner shares will be fixed."/>
                     <button name="action_reopen" type="object" string="Reopen"
                             invisible="state != 'done'" groups="msr_partner_trade.group_trade_manager"
                             confirm="Reopen this trade? The partner shares will be recalculated from the current investments."/>
-                    <field name="state" widget="statusbar"/>
+                    <field name="state" invisible="1"/>
+                    <field name="stage" widget="statusbar"/>
                 </header>
-                <div class="alert alert-warning mb-0" role="alert" invisible="state == 'done' or (sale_inr != 0 and balance_inr == 0)">
-                    <span invisible="sale_inr != 0">No sale entered yet, so the profit below is not final.</span>
-                    <span invisible="sale_inr == 0">
-                        <field name="balance_inr" class="fw-bold"/> is not converted to AED yet, so the profit below is not final.
-                    </span>
+                <div class="alert alert-info mb-0" role="status" invisible="stage != 'purchase' or not id">
+                    Next: enter the sale in tab 2. The expected profit appears after that.
+                </div>
+                <div class="alert alert-info mb-0" role="status" invisible="stage not in ('sale', 'convert')">
+                    Next: convert <field name="balance_inr" class="fw-bold"/> to AED in tab 3.
+                    <span invisible="expected_known">Enter an expected rate to see the expected profit.</span>
+                </div>
+                <div class="alert alert-success mb-0" role="status" invisible="stage != 'ready'">
+                    Everything sold so far is converted. If all goods are sold, close the trade to fix the profit and the partner shares.
+                </div>
+                <div class="alert alert-warning mb-0" role="alert" invisible="state == 'done' or available_cash_aed &gt;= 0">
+                    More AED is used than is available: <field name="available_cash_aed" class="fw-bold"/>. If the money was borrowed, record the loan.
+                    <button name="action_record_loan" type="object" string="Record Loan" class="btn btn-secondary ms-2" groups="msr_partner_trade.group_trade_manager"/>
                 </div>
                 <div class="alert alert-warning mb-0" role="alert" invisible="not id or share_ids">
                     No partner has an investment on or before the purchase date, so the profit cannot be shared.
@@ -37,16 +46,20 @@
                             <field name="company_id" groups="base.group_multi_company" readonly="state == 'done'"/>
                         </group>
                         <group>
-                            <field name="received_aed"/>
+                            <field name="expected_known" invisible="1"/>
                             <field name="cost_aed"/>
-                            <field name="profit_aed" class="fw-bold fs-3" decoration-success="profit_aed &gt; 0" decoration-danger="profit_aed &lt; 0"/>
+                            <field name="received_aed"/>
+                            <field name="expected_rate" invisible="state == 'done' or not sale_inr or balance_inr == 0"/>
+                            <field name="expected_profit_aed" class="fw-bold fs-3" invisible="not expected_known" decoration-success="expected_profit_aed &gt; 0" decoration-danger="expected_profit_aed &lt; 0"/>
+                            <field name="profit_aed" class="fw-bold fs-3" invisible="state != 'done'" decoration-success="profit_aed &gt; 0" decoration-danger="profit_aed &lt; 0"/>
+                            <field name="available_cash_aed" invisible="state == 'done'"/>
                         </group>
                     </group>
                     <notebook>
                         <page string="1. Purchase (AED)" name="purchase">
                             <group>
                                 <group string="Purchases">
-                                    <field name="purchase_line_ids" nolabel="1" readonly="state == 'done'" colspan="2" context="{'default_line_type': 'purchase'}">
+                                    <field name="purchase_line_ids" nolabel="1" mode="tree,kanban" readonly="state == 'done'" colspan="2" context="{'default_line_type': 'purchase'}">
                                         <tree editable="bottom">
                                             <field name="date"/>
                                             <field name="name"/>
@@ -54,6 +67,20 @@
                                             <field name="line_type" column_invisible="1"/>
                                             <field name="amount" sum="Total"/>
                                         </tree>
+                                        <kanban class="o_kanban_mobile">
+                                            <field name="currency_id"/>
+                                            <templates>
+                                                <t t-name="kanban-box">
+                                                    <div class="oe_kanban_global_click">
+                                                        <div class="d-flex justify-content-between">
+                                                            <strong><field name="name"/></strong>
+                                                            <strong class="text-nowrap ms-2"><field name="amount"/></strong>
+                                                        </div>
+                                                        <div class="text-muted"><field name="date"/></div>
+                                                    </div>
+                                                </t>
+                                            </templates>
+                                        </kanban>
                                         <form>
                                             <group>
                                                 <field name="currency_id" invisible="1"/>
@@ -66,7 +93,7 @@
                                     </field>
                                 </group>
                                 <group string="Purchase Expenses">
-                                    <field name="purchase_expense_ids" nolabel="1" readonly="state == 'done'" colspan="2" context="{'default_line_type': 'purchase_expense'}">
+                                    <field name="purchase_expense_ids" nolabel="1" mode="tree,kanban" readonly="state == 'done'" colspan="2" context="{'default_line_type': 'purchase_expense'}">
                                         <tree editable="bottom">
                                             <field name="date"/>
                                             <field name="name"/>
@@ -74,6 +101,20 @@
                                             <field name="line_type" column_invisible="1"/>
                                             <field name="amount" sum="Total"/>
                                         </tree>
+                                        <kanban class="o_kanban_mobile">
+                                            <field name="currency_id"/>
+                                            <templates>
+                                                <t t-name="kanban-box">
+                                                    <div class="oe_kanban_global_click">
+                                                        <div class="d-flex justify-content-between">
+                                                            <strong><field name="name"/></strong>
+                                                            <strong class="text-nowrap ms-2"><field name="amount"/></strong>
+                                                        </div>
+                                                        <div class="text-muted"><field name="date"/></div>
+                                                    </div>
+                                                </t>
+                                            </templates>
+                                        </kanban>
                                         <form>
                                             <group>
                                                 <field name="currency_id" invisible="1"/>
@@ -95,7 +136,7 @@
                         <page string="2. Sale (INR)" name="sale">
                             <group>
                                 <group string="Sales">
-                                    <field name="sale_line_ids" nolabel="1" readonly="state == 'done'" colspan="2" context="{'default_line_type': 'sale'}">
+                                    <field name="sale_line_ids" nolabel="1" mode="tree,kanban" readonly="state == 'done'" colspan="2" context="{'default_line_type': 'sale'}">
                                         <tree editable="bottom">
                                             <field name="date"/>
                                             <field name="name"/>
@@ -103,6 +144,20 @@
                                             <field name="line_type" column_invisible="1"/>
                                             <field name="amount" sum="Total"/>
                                         </tree>
+                                        <kanban class="o_kanban_mobile">
+                                            <field name="currency_id"/>
+                                            <templates>
+                                                <t t-name="kanban-box">
+                                                    <div class="oe_kanban_global_click">
+                                                        <div class="d-flex justify-content-between">
+                                                            <strong><field name="name"/></strong>
+                                                            <strong class="text-nowrap ms-2"><field name="amount"/></strong>
+                                                        </div>
+                                                        <div class="text-muted"><field name="date"/></div>
+                                                    </div>
+                                                </t>
+                                            </templates>
+                                        </kanban>
                                         <form>
                                             <group>
                                                 <field name="currency_id" invisible="1"/>
@@ -115,7 +170,7 @@
                                     </field>
                                 </group>
                                 <group string="Sale Expenses">
-                                    <field name="sale_expense_ids" nolabel="1" readonly="state == 'done'" colspan="2" context="{'default_line_type': 'sale_expense'}">
+                                    <field name="sale_expense_ids" nolabel="1" mode="tree,kanban" readonly="state == 'done'" colspan="2" context="{'default_line_type': 'sale_expense'}">
                                         <tree editable="bottom">
                                             <field name="date"/>
                                             <field name="name"/>
@@ -123,6 +178,20 @@
                                             <field name="line_type" column_invisible="1"/>
                                             <field name="amount" sum="Total"/>
                                         </tree>
+                                        <kanban class="o_kanban_mobile">
+                                            <field name="currency_id"/>
+                                            <templates>
+                                                <t t-name="kanban-box">
+                                                    <div class="oe_kanban_global_click">
+                                                        <div class="d-flex justify-content-between">
+                                                            <strong><field name="name"/></strong>
+                                                            <strong class="text-nowrap ms-2"><field name="amount"/></strong>
+                                                        </div>
+                                                        <div class="text-muted"><field name="date"/></div>
+                                                    </div>
+                                                </t>
+                                            </templates>
+                                        </kanban>
                                         <form>
                                             <group>
                                                 <field name="currency_id" invisible="1"/>
@@ -142,7 +211,7 @@
                             </group>
                         </page>
                         <page string="3. Convert to AED" name="conversion">
-                            <field name="conversion_ids" readonly="state == 'done'" context="{'default_amount_inr': balance_inr}">
+                            <field name="conversion_ids" mode="tree,kanban" readonly="state == 'done'" context="{'default_amount_inr': balance_inr}">
                                 <tree editable="bottom">
                                     <field name="currency_inr_id" column_invisible="1"/>
                                     <field name="currency_aed_id" column_invisible="1"/>
@@ -152,6 +221,20 @@
                                     <field name="amount_aed" sum="Total AED"/>
                                     <field name="note" optional="show"/>
                                 </tree>
+                                <kanban class="o_kanban_mobile">
+                                            <field name="currency_inr_id"/><field name="currency_aed_id"/>
+                                            <templates>
+                                                <t t-name="kanban-box">
+                                                    <div class="oe_kanban_global_click">
+                                                        <div class="d-flex justify-content-between">
+                                                            <strong><field name="amount_inr"/></strong>
+                                                            <strong class="text-nowrap ms-2"><field name="amount_aed"/></strong>
+                                                        </div>
+                                                        <div class="text-muted"><field name="date"/> · <field name="rate"/> INR per AED</div>
+                                                    </div>
+                                                </t>
+                                            </templates>
+                                        </kanban>
                                 <form>
                                     <group>
                                         <field name="currency_inr_id" invisible="1"/>
@@ -171,15 +254,42 @@
                             </group>
                         </page>
                         <page string="4. Partner Shares" name="shares">
-                            <field name="share_ids" readonly="1">
+                            <field name="share_ids" readonly="1" mode="tree,kanban">
                                 <tree>
                                     <field name="currency_aed_id" column_invisible="1"/>
                                     <field name="partner_id"/>
                                     <field name="invested_aed" sum="Total Invested"/>
                                     <field name="percentage" sum="Total %"/>
-                                    <field name="amount_aed" sum="Total Profit" decoration-success="amount_aed &gt; 0" decoration-danger="amount_aed &lt; 0"/>
+                                    <field name="expected_known" column_invisible="1"/>
+                                    <field name="expected_amount_aed" column_invisible="parent.state == 'done'" invisible="not expected_known"/>
+                                    <field name="amount_aed" sum="Total Profit" column_invisible="parent.state != 'done'" decoration-success="amount_aed &gt; 0" decoration-danger="amount_aed &lt; 0"/>
                                 </tree>
+                                <kanban class="o_kanban_mobile">
+                                    <field name="currency_aed_id"/>
+                                    <field name="state"/>
+                                    <field name="expected_known"/>
+                                    <templates>
+                                        <t t-name="kanban-box">
+                                            <div>
+                                                <div class="d-flex justify-content-between">
+                                                    <strong><field name="partner_id"/></strong>
+                                                    <strong class="text-nowrap ms-2">
+                                                        <field name="amount_aed" invisible="state != 'done'"/>
+                                                        <field name="expected_amount_aed" invisible="not expected_known"/>
+                                                    </strong>
+                                                </div>
+                                                <div class="text-muted d-flex justify-content-between">
+                                                    <span><field name="percentage"/> % of <field name="invested_aed"/></span>
+                                                    <span invisible="not expected_known">expected</span>
+                                                </div>
+                                            </div>
+                                        </t>
+                                    </templates>
+                                </kanban>
                             </field>
+                        </page>
+                        <page string="Loans" name="loans" invisible="not loan_ids">
+                            <field name="loan_ids" readonly="1" mode="tree,kanban"/>
                         </page>
                         <page string="Notes" name="notes">
                             <field name="note"/>
@@ -209,8 +319,11 @@
                 <field name="net_sale_inr" sum="Total"/>
                 <field name="balance_inr" sum="Total" optional="show"/>
                 <field name="received_aed" sum="Total"/>
-                <field name="profit_aed" sum="Total" decoration-success="profit_aed &gt; 0" decoration-danger="profit_aed &lt; 0"/>
-                <field name="state" widget="badge" decoration-info="state == 'open'" decoration-success="state == 'done'"/>
+                <field name="expected_known" column_invisible="1"/>
+                <field name="state" column_invisible="1"/>
+                <field name="expected_profit_aed" invisible="not expected_known"/>
+                <field name="profit_aed" sum="Total of closed trades" invisible="state != 'done'" decoration-success="profit_aed &gt; 0" decoration-danger="profit_aed &lt; 0"/>
+                <field name="stage" widget="badge" decoration-info="stage in ('purchase', 'sale', 'convert')" decoration-warning="stage == 'ready'" decoration-success="stage == 'done'"/>
             </tree>
         </field>
     </record>
@@ -221,16 +334,21 @@
         <field name="arch" type="xml">
             <kanban class="o_kanban_mobile">
                 <field name="currency_aed_id"/>
+                <field name="state"/>
+                <field name="expected_known"/>
                 <templates>
                     <t t-name="kanban-box">
                         <div class="oe_kanban_global_click">
                             <div class="d-flex justify-content-between">
                                 <strong><field name="title"/></strong>
-                                <field name="state" widget="label_selection" options="{'classes': {'open': 'info', 'done': 'success'}}"/>
+                                <field name="stage" widget="label_selection" options="{'classes': {'purchase': 'info', 'sale': 'info', 'convert': 'info', 'ready': 'warning', 'done': 'success'}}"/>
                             </div>
                             <div class="d-flex justify-content-between mt-2">
                                 <span><field name="name"/> · <field name="date"/></span>
-                                <strong><field name="profit_aed" widget="monetary"/></strong>
+                                <span class="text-nowrap">
+                                    <strong invisible="state != 'done'"><field name="profit_aed" widget="monetary"/></strong>
+                                    <span class="text-muted" invisible="not expected_known">expected <field name="expected_profit_aed" widget="monetary"/></span>
+                                </span>
                             </div>
                         </div>
                     </t>
@@ -247,11 +365,12 @@
                 <field name="title" string="Trade" filter_domain="['|', ('title', 'ilike', self), ('name', 'ilike', self)]"/>
                 <field name="purchase_line_ids" string="Goods"/>
                 <filter name="open" string="Open" domain="[('state', '=', 'open')]"/>
+                <filter name="ready" string="Ready to Close" domain="[('stage', '=', 'ready')]"/>
                 <filter name="done" string="Closed" domain="[('state', '=', 'done')]"/>
                 <separator/>
                 <filter name="date" string="Purchase Date" date="date"/>
                 <group>
-                    <filter name="group_state" string="Status" context="{'group_by': 'state'}"/>
+                    <filter name="group_stage" string="Status" context="{'group_by': 'stage'}"/>
                     <filter name="group_month" string="Month" context="{'group_by': 'date:month'}"/>
                 </group>
             </search>

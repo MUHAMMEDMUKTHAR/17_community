@@ -32,6 +32,17 @@ class TradePartner(models.Model):
         string='Profit, Closed Trades (AED)', currency_field='currency_aed_id',
         compute='_compute_profit_closed_aed')
 
+    payout_ids = fields.One2many(
+        'msr.trade.payout', 'partner_id', string='Profit Withdrawals')
+    profit_taken_aed = fields.Monetary(
+        string='Profit Taken (AED)', currency_field='currency_aed_id',
+        compute='_compute_profit_balance_aed',
+        help='Withdrawn + reinvested.')
+    profit_balance_aed = fields.Monetary(
+        string='Profit Balance (AED)', currency_field='currency_aed_id',
+        compute='_compute_profit_balance_aed',
+        help='Profit of closed trades that the partner has not taken yet.')
+
     def _compute_currency_aed_id(self):
         self.currency_aed_id = self.env.ref('base.AED')
 
@@ -59,6 +70,14 @@ class TradePartner(models.Model):
             partner.profit_closed_aed = sum(partner.share_ids.filtered(
                 lambda share: share.state == 'done').mapped('amount_aed'))
 
+    @api.depends('profit_closed_aed', 'payout_ids.amount_aed')
+    def _compute_profit_balance_aed(self):
+        for partner in self:
+            partner.profit_taken_aed = sum(
+                partner.payout_ids.mapped('amount_aed'))
+            partner.profit_balance_aed = (
+                partner.profit_closed_aed - partner.profit_taken_aed)
+
     @api.constrains('active', 'invested_aed')
     def _check_archive(self):
         for partner in self:
@@ -66,6 +85,11 @@ class TradePartner(models.Model):
                     partner.invested_aed, 0) != 0:
                 raise ValidationError(_(
                     '%s still has money invested. Record a withdrawal before '
+                    'archiving.', partner.name))
+            if not partner.active and partner.currency_aed_id.compare_amounts(
+                    partner.profit_balance_aed, 0) != 0:
+                raise ValidationError(_(
+                    '%s still has a profit balance. Settle it before '
                     'archiving.', partner.name))
 
     @api.constrains('company_id')
@@ -90,12 +114,32 @@ class TradePartner(models.Model):
                     '%(partner)s cannot withdraw more than the invested '
                     'amount (%(date)s).', partner=self.name, date=line.date))
 
+    def action_withdraw_profit(self):
+        self.ensure_one()
+        return {
+            'type': 'ir.actions.act_window',
+            'name': _('Withdraw Profit'),
+            'res_model': 'msr.trade.payout',
+            'view_mode': 'form',
+            'target': 'new',
+            'context': {
+                'default_partner_id': self.id,
+                'default_amount': max(self.profit_balance_aed, 0.0),
+            },
+        }
+
+    @api.model_create_multi
+    def create(self, vals_list):
+        return super(TradePartner, self.with_context(
+            trade_skip_log=True)).create(vals_list).with_env(self.env)
+
     @api.ondelete(at_uninstall=False)
     def _unlink_except_closed_trades(self):
-        if self.share_ids.filtered(lambda share: share.state == 'done'):
+        if self.payout_ids or self.share_ids.filtered(
+                lambda share: share.state == 'done'):
             raise ValidationError(_(
-                'A partner who has a share in a closed trade cannot be '
-                'deleted.'))
+                'A partner who has a share in a closed trade or has taken '
+                'profit cannot be deleted.'))
 
     def unlink(self):
         companies = self.company_id
@@ -110,13 +154,16 @@ class TradeInvestment(models.Model):
     _description = 'Partner Investment'
     _order = 'date desc, id desc'
     _rec_name = 'partner_id'
+    _inherit = ['msr.trade.log.mixin']
+    _log_parent = 'partner_id'
+    _log_fields = ('move_type', 'date', 'amount', 'rate')
 
     partner_id = fields.Many2one(
         'msr.trade.partner', required=True, ondelete='cascade', index=True)
     company_id = fields.Many2one(related='partner_id.company_id', store=True)
     date = fields.Date(required=True, default=fields.Date.context_today)
     move_type = fields.Selection(
-        [('in', 'Investment'), ('out', 'Withdrawal')], string='Type',
+        [('in', 'Investment'), ('out', 'Capital Withdrawal')], string='Type',
         required=True, default='in')
     amount = fields.Monetary(required=True, currency_field='currency_id')
     currency_id = fields.Many2one(
@@ -133,6 +180,9 @@ class TradeInvestment(models.Model):
         string='Amount (AED)', currency_field='currency_aed_id',
         compute='_compute_signed_amount_aed', store=True)
     note = fields.Char()
+    payout_id = fields.Many2one(
+        'msr.trade.payout', string='Reinvested Profit', readonly=True,
+        ondelete='restrict', index=True)
 
     _sql_constraints = [
         ('amount_positive', 'CHECK(amount > 0)',
@@ -179,6 +229,7 @@ class TradeInvestment(models.Model):
         return lines
 
     def write(self, vals):
+        self._check_not_from_payout()
         companies = self.company_id
         res = super().write(vals)
         self.env['msr.trade.deal']._refresh_open_deals(
@@ -186,6 +237,7 @@ class TradeInvestment(models.Model):
         return res
 
     def unlink(self):
+        self._check_not_from_payout()
         companies = self.company_id
         partners = self.partner_id
         res = super().unlink()
@@ -193,3 +245,34 @@ class TradeInvestment(models.Model):
             partner._check_running_balance()
         self.env['msr.trade.deal']._refresh_open_deals(companies)
         return res
+
+    def _check_not_from_payout(self):
+        if self.payout_id and not self.env.context.get('trade_from_payout'):
+            raise ValidationError(_(
+                'This investment comes from reinvested profit. Change it '
+                'under Profit Withdrawals.'))
+
+
+class ResCompany(models.Model):
+    _inherit = 'res.company'
+
+    def _trade_cash_aed(self, skip_deal=None):
+        """AED at hand: what came in (partners, loans, trades) minus what
+        went out."""
+        self.ensure_one()
+        domain = [('company_id', '=', self.id)]
+
+        def total(model, field, extra=()):
+            return self.env[model]._read_group(
+                domain + list(extra), [], [f'{field}:sum'])[0][0] or 0.0
+
+        skip = [('id', '!=', skip_deal.id)] if skip_deal else []
+        # Reinvested profit is counted as an investment and as a payout, so
+        # it does not change the cash.
+        return (
+            total('msr.trade.investment', 'signed_amount_aed')
+            + total('msr.trade.deal', 'received_aed', skip)
+            - total('msr.trade.deal', 'cost_aed', skip)
+            - total('msr.trade.payout', 'amount_aed')
+            + total('msr.trade.loan', 'amount_aed')
+            - total('msr.trade.loan.repayment', 'amount_aed'))

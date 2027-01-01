@@ -13,5 +13,12 @@
             <field name="padding">4</field>
             <field name="company_id" eval="False"/>
         </record>
+        <record id="seq_trade_loan" model="ir.sequence">
+            <field name="name">Trade Loan</field>
+            <field name="code">msr.trade.loan</field>
+            <field name="prefix">LOAN/%(year)s/</field>
+            <field name="padding">4</field>
+            <field name="company_id" eval="False"/>
+        </record>
     </data>
 </odoo>
