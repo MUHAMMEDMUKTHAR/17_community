@@ -529,7 +529,8 @@ class TestPartnerTrade(TransactionCase):
             deal.action_cancel()
         other = self._deal()
         other.action_cancel()
-        other.unlink()
+        with self.assertRaises(UserError), self.cr.savepoint():
+            other.unlink()
 
     def test_delete_partner_with_cancelled_trade(self):
         self._deal().action_cancel()
@@ -566,3 +567,21 @@ class TestPartnerTrade(TransactionCase):
             deal.conversion_ids.mapped('amount_inr'), [295000, 50000])
         self.assertEqual(deal.received_aed, 11800 + 2500)
         self.assertEqual(deal.stage, 'ready')
+
+    def test_convert_in_parts(self):
+        deal = self._deal(conversion_ids=[])
+        with Form(deal) as form:
+            with form.conversion_ids.new() as line:
+                self.assertEqual(line.amount_inr, 295000)
+                line.amount_inr = 100000
+                line.rate = 25
+            self.assertEqual(form.balance_inr, 195000)
+        self.assertEqual(deal.stage, 'convert')
+        with Form(deal) as form:
+            with form.conversion_ids.new() as line:
+                self.assertEqual(line.amount_inr, 195000)
+                line.rate = 20
+        self.assertEqual(deal.received_aed, 4000 + 9750)
+        self.assertEqual(deal.stage, 'ready')
+        with self.assertRaises(ValidationError), self.cr.savepoint():
+            deal.conversion_ids[0].amount_inr = 100001

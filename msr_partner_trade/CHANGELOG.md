@@ -1,3 +1,9 @@
+## 17.0.1.4.2 - 2027-01-01
+### Changed
+- The amount of a conversion can be entered again, to convert in parts. It
+  starts with what is left
+- Cancelled trades stay in the list with a red label and cannot be deleted
+
 ## 17.0.1.4.1 - 2027-01-01
 ### Changed
 - The description of a sale is back, as an optional field

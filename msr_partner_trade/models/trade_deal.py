@@ -171,7 +171,7 @@ class TradeDeal(models.Model):
 
     @api.onchange('sale_line_ids', 'sale_expense_ids')
     def _onchange_net_sale(self):
-        """The converted amount is never typed, so it follows the sale."""
+        """Never convert more than was sold."""
         inr = self.env.ref('base.INR')
         left = self.net_sale_inr
         for line in self.conversion_ids:
@@ -236,7 +236,12 @@ class TradeDeal(models.Model):
 
     @api.ondelete(at_uninstall=False)
     def _unlink_except_closed(self):
-        self.filtered(lambda deal: deal.state == 'done')._check_open()
+        # Cancelled trades stay as a record.
+        kept = self.filtered(lambda deal: deal.state != 'open')
+        if kept:
+            raise UserError(_(
+                'A closed or cancelled trade cannot be deleted: %s.',
+                ', '.join(kept.mapped('name'))))
 
     def _check_open(self):
         cancelled = self.filtered(lambda deal: deal.state == 'cancel')

@@ -14,7 +14,7 @@
                     Next: enter the sale in tab 2. The expected profit appears after that.
                 </div>
                 <div class="alert alert-info mb-0" role="status" invisible="stage not in ('sale', 'convert')">
-                    Next: convert <field name="balance_inr" class="fw-bold"/> to AED: add the rate in tab 3.
+                    Next: convert <field name="balance_inr" class="fw-bold"/> to AED: add the amount and the rate in tab 3.
                     <span invisible="expected_known">Enter an expected rate to see the expected profit.</span>
                 </div>
                 <div class="alert alert-success mb-0" role="status" invisible="stage != 'ready'">
@@ -27,6 +27,7 @@
                     No partner has an investment on or before the purchase date, so the profit cannot be shared.
                 </div>
                 <sheet>
+                    <widget name="web_ribbon" title="Cancelled" bg_color="text-bg-danger" invisible="state != 'cancel'"/>
                     <field name="currency_aed_id" invisible="1"/>
                     <field name="currency_inr_id" invisible="1"/>
                     <div class="oe_title">
@@ -224,7 +225,7 @@
                                     <field name="currency_inr_id" column_invisible="1"/>
                                     <field name="currency_aed_id" column_invisible="1"/>
                                     <field name="date"/>
-                                    <field name="amount_inr" sum="Total INR" readonly="1" force_save="1"/>
+                                    <field name="amount_inr" sum="Total INR"/>
                                     <field name="rate"/>
                                     <field name="amount_aed" sum="Total AED"/>
                                     <field name="note" optional="show"/>
@@ -248,7 +249,7 @@
                                         <field name="currency_inr_id" invisible="1"/>
                                         <field name="currency_aed_id" invisible="1"/>
                                         <field name="date"/>
-                                        <field name="amount_inr" readonly="1" force_save="1"/>
+                                        <field name="amount_inr"/>
                                         <field name="rate"/>
                                         <field name="amount_aed"/>
                                         <field name="note"/>
@@ -279,21 +280,22 @@
         <field name="name">msr.trade.deal.tree</field>
         <field name="model">msr.trade.deal</field>
         <field name="arch" type="xml">
-            <tree decoration-muted="state == 'cancel'">
+            <tree>
                 <field name="currency_aed_id" column_invisible="1"/>
                 <field name="currency_inr_id" column_invisible="1"/>
                 <field name="name"/>
                 <field name="date"/>
                 <field name="title"/>
-                <field name="cost_aed" sum="Total"/>
-                <field name="net_sale_inr" sum="Total"/>
-                <field name="balance_inr" sum="Total" optional="show"/>
-                <field name="received_aed" sum="Total"/>
+                <!-- No totals here: cancelled trades are listed too. -->
+                <field name="cost_aed"/>
+                <field name="net_sale_inr"/>
+                <field name="balance_inr" optional="show"/>
+                <field name="received_aed"/>
                 <field name="expected_known" column_invisible="1"/>
                 <field name="state" column_invisible="1"/>
                 <field name="expected_profit_aed" invisible="not expected_known"/>
                 <field name="profit_aed" sum="Total of closed trades" invisible="state != 'done'" decoration-success="profit_aed &gt; 0" decoration-danger="profit_aed &lt; 0"/>
-                <field name="stage" widget="badge" decoration-info="stage in ('purchase', 'sale', 'convert')" decoration-warning="stage == 'ready'" decoration-success="stage == 'done'"/>
+                <field name="stage" widget="badge" decoration-info="stage in ('purchase', 'sale', 'convert')" decoration-warning="stage == 'ready'" decoration-success="stage == 'done'" decoration-danger="stage == 'cancel'"/>
             </tree>
         </field>
     </record>
@@ -311,7 +313,7 @@
                         <div class="oe_kanban_global_click">
                             <div class="d-flex justify-content-between">
                                 <strong><field name="title"/></strong>
-                                <field name="stage" widget="label_selection" options="{'classes': {'purchase': 'info', 'sale': 'info', 'convert': 'info', 'ready': 'warning', 'done': 'success', 'cancel': 'default'}}"/>
+                                <field name="stage" widget="label_selection" options="{'classes': {'purchase': 'info', 'sale': 'info', 'convert': 'info', 'ready': 'warning', 'done': 'success', 'cancel': 'danger'}}"/>
                             </div>
                             <div class="d-flex justify-content-between mt-2">
                                 <span><field name="name"/> · <field name="date"/></span>
@@ -354,7 +356,8 @@
         <field name="name">Trades</field>
         <field name="res_model">msr.trade.deal</field>
         <field name="view_mode">tree,kanban,form</field>
-        <field name="context">{'search_default_not_cancelled': 1}</field>
+        <!-- Stated on purpose: 17.0.1.4.0 stored a filter here that hid cancelled trades. -->
+        <field name="context">{}</field>
         <field name="help" type="html">
             <p class="o_view_nocontent_smiling_face">Record your first trade</p>
             <p>Add the partners and their investments first, then enter the purchase, the sale and the conversion here.</p>
