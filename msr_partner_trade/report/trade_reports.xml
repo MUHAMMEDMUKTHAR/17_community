@@ -1,0 +1,156 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="action_report_trade_deal" model="ir.actions.report">
+        <field name="name">Trade Profit Report</field>
+        <field name="model">msr.trade.deal</field>
+        <field name="report_type">qweb-pdf</field>
+        <field name="report_name">msr_partner_trade.report_trade_deal</field>
+        <field name="print_report_name">'Trade Profit - %s' % object.name.replace('/', '-')</field>
+        <field name="binding_model_id" ref="model_msr_trade_deal"/>
+    </record>
+    <record id="action_report_trade_partner" model="ir.actions.report">
+        <field name="name">Partner Statement</field>
+        <field name="model">msr.trade.partner</field>
+        <field name="report_type">qweb-pdf</field>
+        <field name="report_name">msr_partner_trade.report_trade_partner</field>
+        <field name="print_report_name">'Partner Statement - %s' % object.name</field>
+        <field name="binding_model_id" ref="model_msr_trade_partner"/>
+    </record>
+
+    <template id="trade_lines_rows">
+        <tr class="table-light"><td colspan="3"><strong t-esc="heading"/></td></tr>
+        <tr t-foreach="lines" t-as="line">
+            <td><span t-field="line.date"/></td>
+            <td><span t-field="line.name"/></td>
+            <td class="text-end"><span t-field="line.amount"/></td>
+        </tr>
+    </template>
+
+    <template id="report_trade_deal">
+        <t t-call="web.html_container">
+            <t t-foreach="docs" t-as="o">
+                <t t-call="web.external_layout">
+                    <div class="page">
+                        <h3><span t-field="o.name"/> - <span t-field="o.title"/></h3>
+                        <p>
+                            Purchase date: <span t-field="o.date"/><br/>
+                            Status: <span t-field="o.state"/>
+                            <t t-if="o.date_closed"> on <span t-field="o.date_closed"/></t>
+                        </p>
+                        <p t-if="o.state == 'open'"><strong>This trade is still open. The profit below is not final.</strong></p>
+
+                        <h5>1. Purchase</h5>
+                        <table class="table table-sm">
+                            <tbody>
+                                <t t-call="msr_partner_trade.trade_lines_rows">
+                                    <t t-set="heading">Purchases</t>
+                                    <t t-set="lines" t-value="o.purchase_line_ids"/>
+                                </t>
+                                <t t-if="o.purchase_expense_ids" t-call="msr_partner_trade.trade_lines_rows">
+                                    <t t-set="heading">Purchase expenses</t>
+                                    <t t-set="lines" t-value="o.purchase_expense_ids"/>
+                                </t>
+                                <tr><td colspan="2"><strong>Total cost</strong></td><td class="text-end"><strong t-field="o.cost_aed"/></td></tr>
+                            </tbody>
+                        </table>
+
+                        <h5>2. Sale</h5>
+                        <table class="table table-sm">
+                            <tbody>
+                                <t t-call="msr_partner_trade.trade_lines_rows">
+                                    <t t-set="heading">Sales</t>
+                                    <t t-set="lines" t-value="o.sale_line_ids"/>
+                                </t>
+                                <t t-if="o.sale_expense_ids" t-call="msr_partner_trade.trade_lines_rows">
+                                    <t t-set="heading">Sale expenses</t>
+                                    <t t-set="lines" t-value="o.sale_expense_ids"/>
+                                </t>
+                                <tr><td colspan="2"><strong>Net sales (sales - expenses)</strong></td><td class="text-end"><strong t-field="o.net_sale_inr"/></td></tr>
+                            </tbody>
+                        </table>
+
+                        <h5>3. Conversion to AED</h5>
+                        <table class="table table-sm">
+                            <thead><tr><th>Date</th><th class="text-end">INR</th><th class="text-end">INR per 1 AED</th><th class="text-end">AED received</th></tr></thead>
+                            <tbody>
+                                <tr t-foreach="o.conversion_ids" t-as="line">
+                                    <td><span t-field="line.date"/></td>
+                                    <td class="text-end"><span t-field="line.amount_inr"/></td>
+                                    <td class="text-end"><span t-field="line.rate"/></td>
+                                    <td class="text-end"><span t-field="line.amount_aed"/></td>
+                                </tr>
+                                <tr t-if="o.balance_inr"><td>Still to convert</td><td class="text-end"><span t-field="o.balance_inr"/></td><td/><td/></tr>
+                            </tbody>
+                        </table>
+
+                        <div style="page-break-inside: avoid;">
+                            <h5>4. Profit and partner shares</h5>
+                            <table class="table table-sm">
+                                <tbody>
+                                    <tr><td>AED received</td><td class="text-end"><span t-field="o.received_aed"/></td></tr>
+                                    <tr><td>Total cost</td><td class="text-end"><span t-field="o.cost_aed"/></td></tr>
+                                    <tr><td><strong>Profit</strong></td><td class="text-end"><strong t-field="o.profit_aed"/></td></tr>
+                                </tbody>
+                            </table>
+                            <table class="table table-sm">
+                                <thead><tr><th>Partner</th><th class="text-end">Invested</th><th class="text-end">Share %</th><th class="text-end">Profit share</th></tr></thead>
+                                <tbody>
+                                    <tr t-foreach="o.share_ids" t-as="share">
+                                        <td><span t-field="share.partner_id.name"/></td>
+                                        <td class="text-end"><span t-field="share.invested_aed"/></td>
+                                        <td class="text-end"><span t-field="share.percentage"/> %</td>
+                                        <td class="text-end"><strong t-field="share.amount_aed"/></td>
+                                    </tr>
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+                </t>
+            </t>
+        </t>
+    </template>
+
+    <template id="report_trade_partner">
+        <t t-call="web.html_container">
+            <t t-foreach="docs" t-as="o">
+                <t t-call="web.external_layout">
+                    <div class="page">
+                        <h3>Partner Statement - <span t-field="o.name"/></h3>
+                        <table class="table table-sm">
+                            <tbody>
+                                <tr><td>Invested</td><td class="text-end"><span t-field="o.invested_aed"/></td></tr>
+                                <tr><td>Current share</td><td class="text-end"><span t-field="o.percentage"/> %</td></tr>
+                                <tr><td><strong>Profit from closed trades</strong></td><td class="text-end"><strong t-field="o.profit_closed_aed"/></td></tr>
+                            </tbody>
+                        </table>
+                        <h5>Investments</h5>
+                        <table class="table table-sm">
+                            <thead><tr><th>Date</th><th>Type</th><th class="text-end">Amount</th><th class="text-end">In AED</th></tr></thead>
+                            <tbody>
+                                <tr t-foreach="o.investment_ids.sorted('date')" t-as="line">
+                                    <td><span t-field="line.date"/></td>
+                                    <td><span t-field="line.move_type"/></td>
+                                    <td class="text-end"><span t-field="line.amount"/><t t-if="line.is_inr"> @ <span t-field="line.rate"/></t></td>
+                                    <td class="text-end"><span t-field="line.signed_amount_aed"/></td>
+                                </tr>
+                            </tbody>
+                        </table>
+                        <h5>Closed trades</h5>
+                        <table class="table table-sm">
+                            <thead><tr><th>Date</th><th>Trade</th><th class="text-end">Trade profit</th><th class="text-end">Share %</th><th class="text-end">Your share</th></tr></thead>
+                            <tbody>
+                                <tr t-foreach="o.share_ids.filtered(lambda s: s.state == 'done').sorted('date')" t-as="share">
+                                    <td><span t-field="share.date"/></td>
+                                    <td><span t-field="share.deal_id.display_name"/></td>
+                                    <td class="text-end"><span t-field="share.deal_id.profit_aed"/></td>
+                                    <td class="text-end"><span t-field="share.percentage"/> %</td>
+                                    <td class="text-end"><span t-field="share.amount_aed"/></td>
+                                </tr>
+                            </tbody>
+                        </table>
+                    </div>
+                </t>
+            </t>
+        </t>
+    </template>
+</odoo>

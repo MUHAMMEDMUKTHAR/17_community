@@ -1,0 +1,114 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="view_trade_partner_form" model="ir.ui.view">
+        <field name="name">msr.trade.partner.form</field>
+        <field name="model">msr.trade.partner</field>
+        <field name="arch" type="xml">
+            <form>
+                <sheet>
+                    <widget name="web_ribbon" title="Archived" bg_color="text-bg-danger" invisible="active"/>
+                    <field name="active" invisible="1"/>
+                    <field name="currency_aed_id" invisible="1"/>
+                    <div class="oe_title">
+                        <h1><field name="name" placeholder="Partner name"/></h1>
+                    </div>
+                    <group>
+                        <group>
+                            <field name="phone" widget="phone"/>
+                            <field name="email" widget="email"/>
+                            <field name="company_id" groups="base.group_multi_company"/>
+                        </group>
+                        <group>
+                            <field name="invested_aed"/>
+                            <label for="percentage"/>
+                            <div><field name="percentage" class="oe_inline"/> %</div>
+                            <field name="profit_closed_aed"/>
+                        </group>
+                    </group>
+                    <notebook>
+                        <page string="Investments" name="investments">
+                            <field name="investment_ids">
+                                <tree editable="bottom">
+                                    <field name="is_inr" column_invisible="1"/>
+                                    <field name="currency_aed_id" column_invisible="1"/>
+                                    <field name="date"/>
+                                    <field name="move_type"/>
+                                    <field name="currency_id" options="{'no_create': True, 'no_open': True}"/>
+                                    <field name="amount"/>
+                                    <field name="rate" invisible="not is_inr" required="is_inr"/>
+                                    <field name="signed_amount_aed" sum="Total"/>
+                                    <field name="note"/>
+                                </tree>
+                                <form>
+                                    <group>
+                                        <field name="is_inr" invisible="1"/>
+                                        <field name="currency_aed_id" invisible="1"/>
+                                        <field name="date"/>
+                                        <field name="move_type"/>
+                                        <field name="currency_id" options="{'no_create': True, 'no_open': True}"/>
+                                        <field name="amount"/>
+                                        <field name="rate" invisible="not is_inr" required="is_inr"/>
+                                        <field name="signed_amount_aed"/>
+                                        <field name="note"/>
+                                    </group>
+                                </form>
+                            </field>
+                        </page>
+                        <page string="Profit Shares" name="shares">
+                            <field name="share_ids" readonly="1">
+                                <tree>
+                                    <field name="currency_aed_id" column_invisible="1"/>
+                                    <field name="date"/>
+                                    <field name="deal_id"/>
+                                    <field name="percentage"/>
+                                    <field name="amount_aed"/>
+                                    <field name="state" widget="badge" decoration-info="state == 'open'" decoration-success="state == 'done'"/>
+                                </tree>
+                            </field>
+                        </page>
+                        <page string="Notes" name="notes">
+                            <field name="note"/>
+                        </page>
+                    </notebook>
+                </sheet>
+                <div class="oe_chatter">
+                    <field name="message_follower_ids"/>
+                    <field name="message_ids"/>
+                </div>
+            </form>
+        </field>
+    </record>
+    <record id="view_trade_partner_tree" model="ir.ui.view">
+        <field name="name">msr.trade.partner.tree</field>
+        <field name="model">msr.trade.partner</field>
+        <field name="arch" type="xml">
+            <tree>
+                <field name="currency_aed_id" column_invisible="1"/>
+                <field name="name"/>
+                <field name="phone" optional="show"/>
+                <field name="invested_aed" sum="Total"/>
+                <field name="percentage" sum="Total"/>
+                <field name="profit_closed_aed" sum="Total"/>
+            </tree>
+        </field>
+    </record>
+    <record id="view_trade_partner_search" model="ir.ui.view">
+        <field name="name">msr.trade.partner.search</field>
+        <field name="model">msr.trade.partner</field>
+        <field name="arch" type="xml">
+            <search>
+                <field name="name"/>
+                <filter name="inactive" string="Archived" domain="[('active', '=', False)]"/>
+            </search>
+        </field>
+    </record>
+    <record id="action_trade_partner" model="ir.actions.act_window">
+        <field name="name">Partners</field>
+        <field name="res_model">msr.trade.partner</field>
+        <field name="view_mode">tree,form</field>
+        <field name="help" type="html">
+            <p class="o_view_nocontent_smiling_face">Add a partner</p>
+            <p>Enter how much each partner invested. The share percentage is calculated from it.</p>
+        </field>
+    </record>
+</odoo>

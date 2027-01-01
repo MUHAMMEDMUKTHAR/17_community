@@ -1,0 +1,336 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="view_trade_deal_form" model="ir.ui.view">
+        <field name="name">msr.trade.deal.form</field>
+        <field name="model">msr.trade.deal</field>
+        <field name="arch" type="xml">
+            <form>
+                <header>
+                    <button name="action_close" type="object" string="Close Trade" class="oe_highlight"
+                            invisible="state != 'open' or not id" groups="msr_partner_trade.group_trade_manager"
+                            confirm="Close this trade? The partner shares will be fixed."/>
+                    <button name="action_reopen" type="object" string="Reopen"
+                            invisible="state != 'done'" groups="msr_partner_trade.group_trade_manager"
+                            confirm="Reopen this trade? The partner shares will be recalculated from the current investments."/>
+                    <field name="state" widget="statusbar"/>
+                </header>
+                <div class="alert alert-warning mb-0" role="alert" invisible="state == 'done' or (sale_inr != 0 and balance_inr == 0)">
+                    <span invisible="sale_inr != 0">No sale entered yet, so the profit below is not final.</span>
+                    <span invisible="sale_inr == 0">
+                        <field name="balance_inr" class="fw-bold"/> is not converted to AED yet, so the profit below is not final.
+                    </span>
+                </div>
+                <div class="alert alert-warning mb-0" role="alert" invisible="not id or share_ids">
+                    No partner has an investment on or before the purchase date, so the profit cannot be shared.
+                </div>
+                <sheet>
+                    <field name="currency_aed_id" invisible="1"/>
+                    <field name="currency_inr_id" invisible="1"/>
+                    <div class="oe_title">
+                        <field name="name" class="text-muted"/>
+                        <h1><field name="title" placeholder="What is being traded?" readonly="state == 'done'"/></h1>
+                    </div>
+                    <group>
+                        <group>
+                            <field name="date" readonly="state == 'done'"/>
+                            <field name="date_closed" invisible="not date_closed"/>
+                            <field name="company_id" groups="base.group_multi_company" readonly="state == 'done'"/>
+                        </group>
+                        <group>
+                            <field name="received_aed"/>
+                            <field name="cost_aed"/>
+                            <field name="profit_aed" class="fw-bold fs-3" decoration-success="profit_aed &gt; 0" decoration-danger="profit_aed &lt; 0"/>
+                        </group>
+                    </group>
+                    <notebook>
+                        <page string="1. Purchase (AED)" name="purchase">
+                            <group>
+                                <group string="Purchases">
+                                    <field name="purchase_line_ids" nolabel="1" readonly="state == 'done'" colspan="2" context="{'default_line_type': 'purchase'}">
+                                        <tree editable="bottom">
+                                            <field name="date"/>
+                                            <field name="name"/>
+                                            <field name="currency_id" column_invisible="1"/>
+                                            <field name="line_type" column_invisible="1"/>
+                                            <field name="amount" sum="Total"/>
+                                        </tree>
+                                        <form>
+                                            <group>
+                                                <field name="currency_id" invisible="1"/>
+                                                <field name="line_type" invisible="1"/>
+                                                <field name="name"/>
+                                                <field name="date"/>
+                                                <field name="amount"/>
+                                            </group>
+                                        </form>
+                                    </field>
+                                </group>
+                                <group string="Purchase Expenses">
+                                    <field name="purchase_expense_ids" nolabel="1" readonly="state == 'done'" colspan="2" context="{'default_line_type': 'purchase_expense'}">
+                                        <tree editable="bottom">
+                                            <field name="date"/>
+                                            <field name="name"/>
+                                            <field name="currency_id" column_invisible="1"/>
+                                            <field name="line_type" column_invisible="1"/>
+                                            <field name="amount" sum="Total"/>
+                                        </tree>
+                                        <form>
+                                            <group>
+                                                <field name="currency_id" invisible="1"/>
+                                                <field name="line_type" invisible="1"/>
+                                                <field name="name"/>
+                                                <field name="date"/>
+                                                <field name="amount"/>
+                                            </group>
+                                        </form>
+                                    </field>
+                                </group>
+                            </group>
+                            <group class="oe_subtotal_footer">
+                                <field name="purchase_aed"/>
+                                <field name="purchase_expense_aed"/>
+                                <field name="cost_aed" class="oe_subtotal_footer_separator"/>
+                            </group>
+                        </page>
+                        <page string="2. Sale (INR)" name="sale">
+                            <group>
+                                <group string="Sales">
+                                    <field name="sale_line_ids" nolabel="1" readonly="state == 'done'" colspan="2" context="{'default_line_type': 'sale'}">
+                                        <tree editable="bottom">
+                                            <field name="date"/>
+                                            <field name="name"/>
+                                            <field name="currency_id" column_invisible="1"/>
+                                            <field name="line_type" column_invisible="1"/>
+                                            <field name="amount" sum="Total"/>
+                                        </tree>
+                                        <form>
+                                            <group>
+                                                <field name="currency_id" invisible="1"/>
+                                                <field name="line_type" invisible="1"/>
+                                                <field name="name"/>
+                                                <field name="date"/>
+                                                <field name="amount"/>
+                                            </group>
+                                        </form>
+                                    </field>
+                                </group>
+                                <group string="Sale Expenses">
+                                    <field name="sale_expense_ids" nolabel="1" readonly="state == 'done'" colspan="2" context="{'default_line_type': 'sale_expense'}">
+                                        <tree editable="bottom">
+                                            <field name="date"/>
+                                            <field name="name"/>
+                                            <field name="currency_id" column_invisible="1"/>
+                                            <field name="line_type" column_invisible="1"/>
+                                            <field name="amount" sum="Total"/>
+                                        </tree>
+                                        <form>
+                                            <group>
+                                                <field name="currency_id" invisible="1"/>
+                                                <field name="line_type" invisible="1"/>
+                                                <field name="name"/>
+                                                <field name="date"/>
+                                                <field name="amount"/>
+                                            </group>
+                                        </form>
+                                    </field>
+                                </group>
+                            </group>
+                            <group class="oe_subtotal_footer">
+                                <field name="sale_inr"/>
+                                <field name="sale_expense_inr"/>
+                                <field name="net_sale_inr" class="oe_subtotal_footer_separator"/>
+                            </group>
+                        </page>
+                        <page string="3. Convert to AED" name="conversion">
+                            <field name="conversion_ids" readonly="state == 'done'" context="{'default_amount_inr': balance_inr}">
+                                <tree editable="bottom">
+                                    <field name="currency_inr_id" column_invisible="1"/>
+                                    <field name="currency_aed_id" column_invisible="1"/>
+                                    <field name="date"/>
+                                    <field name="amount_inr" sum="Total INR"/>
+                                    <field name="rate"/>
+                                    <field name="amount_aed" sum="Total AED"/>
+                                    <field name="note" optional="show"/>
+                                </tree>
+                                <form>
+                                    <group>
+                                        <field name="currency_inr_id" invisible="1"/>
+                                        <field name="currency_aed_id" invisible="1"/>
+                                        <field name="date"/>
+                                        <field name="amount_inr"/>
+                                        <field name="rate"/>
+                                        <field name="amount_aed"/>
+                                        <field name="note"/>
+                                    </group>
+                                </form>
+                            </field>
+                            <group class="oe_subtotal_footer">
+                                <field name="net_sale_inr"/>
+                                <field name="converted_inr"/>
+                                <field name="balance_inr" class="oe_subtotal_footer_separator"/>
+                            </group>
+                        </page>
+                        <page string="4. Partner Shares" name="shares">
+                            <field name="share_ids" readonly="1">
+                                <tree>
+                                    <field name="currency_aed_id" column_invisible="1"/>
+                                    <field name="partner_id"/>
+                                    <field name="invested_aed" sum="Total Invested"/>
+                                    <field name="percentage" sum="Total %"/>
+                                    <field name="amount_aed" sum="Total Profit" decoration-success="amount_aed &gt; 0" decoration-danger="amount_aed &lt; 0"/>
+                                </tree>
+                            </field>
+                        </page>
+                        <page string="Notes" name="notes">
+                            <field name="note"/>
+                        </page>
+                    </notebook>
+                </sheet>
+                <div class="oe_chatter">
+                    <field name="message_follower_ids"/>
+                    <field name="activity_ids"/>
+                    <field name="message_ids"/>
+                </div>
+            </form>
+        </field>
+    </record>
+
+    <record id="view_trade_deal_tree" model="ir.ui.view">
+        <field name="name">msr.trade.deal.tree</field>
+        <field name="model">msr.trade.deal</field>
+        <field name="arch" type="xml">
+            <tree>
+                <field name="currency_aed_id" column_invisible="1"/>
+                <field name="currency_inr_id" column_invisible="1"/>
+                <field name="name"/>
+                <field name="date"/>
+                <field name="title"/>
+                <field name="cost_aed" sum="Total"/>
+                <field name="net_sale_inr" sum="Total"/>
+                <field name="balance_inr" sum="Total" optional="show"/>
+                <field name="received_aed" sum="Total"/>
+                <field name="profit_aed" sum="Total" decoration-success="profit_aed &gt; 0" decoration-danger="profit_aed &lt; 0"/>
+                <field name="state" widget="badge" decoration-info="state == 'open'" decoration-success="state == 'done'"/>
+            </tree>
+        </field>
+    </record>
+
+    <record id="view_trade_deal_kanban" model="ir.ui.view">
+        <field name="name">msr.trade.deal.kanban</field>
+        <field name="model">msr.trade.deal</field>
+        <field name="arch" type="xml">
+            <kanban class="o_kanban_mobile">
+                <field name="currency_aed_id"/>
+                <templates>
+                    <t t-name="kanban-box">
+                        <div class="oe_kanban_global_click">
+                            <div class="d-flex justify-content-between">
+                                <strong><field name="title"/></strong>
+                                <field name="state" widget="label_selection" options="{'classes': {'open': 'info', 'done': 'success'}}"/>
+                            </div>
+                            <div class="d-flex justify-content-between mt-2">
+                                <span><field name="name"/> · <field name="date"/></span>
+                                <strong><field name="profit_aed" widget="monetary"/></strong>
+                            </div>
+                        </div>
+                    </t>
+                </templates>
+            </kanban>
+        </field>
+    </record>
+
+    <record id="view_trade_deal_search" model="ir.ui.view">
+        <field name="name">msr.trade.deal.search</field>
+        <field name="model">msr.trade.deal</field>
+        <field name="arch" type="xml">
+            <search>
+                <field name="title" string="Trade" filter_domain="['|', ('title', 'ilike', self), ('name', 'ilike', self)]"/>
+                <field name="purchase_line_ids" string="Goods"/>
+                <filter name="open" string="Open" domain="[('state', '=', 'open')]"/>
+                <filter name="done" string="Closed" domain="[('state', '=', 'done')]"/>
+                <separator/>
+                <filter name="date" string="Purchase Date" date="date"/>
+                <group>
+                    <filter name="group_state" string="Status" context="{'group_by': 'state'}"/>
+                    <filter name="group_month" string="Month" context="{'group_by': 'date:month'}"/>
+                </group>
+            </search>
+        </field>
+    </record>
+
+    <record id="action_trade_deal" model="ir.actions.act_window">
+        <field name="name">Trades</field>
+        <field name="res_model">msr.trade.deal</field>
+        <field name="view_mode">tree,kanban,form</field>
+        <field name="help" type="html">
+            <p class="o_view_nocontent_smiling_face">Record your first trade</p>
+            <p>Add the partners and their investments first, then enter the purchase, the sale and the conversion here.</p>
+        </field>
+    </record>
+
+    <record id="view_trade_share_tree" model="ir.ui.view">
+        <field name="name">msr.trade.share.tree</field>
+        <field name="model">msr.trade.share</field>
+        <field name="arch" type="xml">
+            <tree create="0" edit="0" delete="0">
+                <field name="currency_aed_id" column_invisible="1"/>
+                <field name="date"/>
+                <field name="deal_id"/>
+                <field name="partner_id"/>
+                <field name="invested_aed"/>
+                <field name="percentage"/>
+                <field name="amount_aed" sum="Total"/>
+                <field name="state" widget="badge" decoration-info="state == 'open'" decoration-success="state == 'done'"/>
+            </tree>
+        </field>
+    </record>
+    <record id="view_trade_share_pivot" model="ir.ui.view">
+        <field name="name">msr.trade.share.pivot</field>
+        <field name="model">msr.trade.share</field>
+        <field name="arch" type="xml">
+            <pivot>
+                <field name="partner_id" type="row"/>
+                <field name="date" interval="month" type="col"/>
+                <field name="amount_aed" type="measure"/>
+            </pivot>
+        </field>
+    </record>
+    <record id="view_trade_share_graph" model="ir.ui.view">
+        <field name="name">msr.trade.share.graph</field>
+        <field name="model">msr.trade.share</field>
+        <field name="arch" type="xml">
+            <graph type="bar">
+                <field name="partner_id"/>
+                <field name="amount_aed" type="measure"/>
+            </graph>
+        </field>
+    </record>
+    <record id="view_trade_share_search" model="ir.ui.view">
+        <field name="name">msr.trade.share.search</field>
+        <field name="model">msr.trade.share</field>
+        <field name="arch" type="xml">
+            <search>
+                <field name="partner_id"/>
+                <field name="deal_id"/>
+                <filter name="done" string="Closed Trades" domain="[('state', '=', 'done')]"/>
+                <filter name="open" string="Open Trades" domain="[('state', '=', 'open')]"/>
+                <separator/>
+                <filter name="date" string="Purchase Date" date="date"/>
+                <group>
+                    <filter name="group_partner" string="Partner" context="{'group_by': 'partner_id'}"/>
+                    <filter name="group_deal" string="Trade" context="{'group_by': 'deal_id'}"/>
+                </group>
+            </search>
+        </field>
+    </record>
+    <record id="action_trade_share" model="ir.actions.act_window">
+        <field name="name">Partner Profit</field>
+        <field name="res_model">msr.trade.share</field>
+        <field name="view_mode">pivot,graph,tree</field>
+        <field name="context">{'search_default_done': 1}</field>
+        <field name="help" type="html">
+            <p class="o_view_nocontent_smiling_face">No closed trades yet</p>
+            <p>The profit of each partner appears here when a trade is closed.</p>
+        </field>
+    </record>
+</odoo>

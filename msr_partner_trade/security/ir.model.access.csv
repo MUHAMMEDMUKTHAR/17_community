@@ -1,0 +1,13 @@
+id,name,model_id:id,group_id:id,perm_read,perm_write,perm_create,perm_unlink
+access_trade_partner_viewer,msr.trade.partner viewer,model_msr_trade_partner,group_trade_viewer,1,0,0,0
+access_trade_partner_manager,msr.trade.partner manager,model_msr_trade_partner,group_trade_manager,1,1,1,1
+access_trade_investment_viewer,msr.trade.investment viewer,model_msr_trade_investment,group_trade_viewer,1,0,0,0
+access_trade_investment_manager,msr.trade.investment manager,model_msr_trade_investment,group_trade_manager,1,1,1,1
+access_trade_deal_viewer,msr.trade.deal viewer,model_msr_trade_deal,group_trade_viewer,1,0,0,0
+access_trade_deal_manager,msr.trade.deal manager,model_msr_trade_deal,group_trade_manager,1,1,1,1
+access_trade_line_viewer,msr.trade.line viewer,model_msr_trade_line,group_trade_viewer,1,0,0,0
+access_trade_line_manager,msr.trade.line manager,model_msr_trade_line,group_trade_manager,1,1,1,1
+access_trade_conversion_viewer,msr.trade.conversion viewer,model_msr_trade_conversion,group_trade_viewer,1,0,0,0
+access_trade_conversion_manager,msr.trade.conversion manager,model_msr_trade_conversion,group_trade_manager,1,1,1,1
+access_trade_share_viewer,msr.trade.share viewer,model_msr_trade_share,group_trade_viewer,1,0,0,0
+access_trade_share_manager,msr.trade.share manager,model_msr_trade_share,group_trade_manager,1,1,1,1

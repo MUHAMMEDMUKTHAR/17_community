@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <menuitem id="menu_trade_root" name="Partner Trade" web_icon="msr_partner_trade,static/description/icon.png"
+              groups="group_trade_viewer" sequence="40"/>
+    <menuitem id="menu_trade_deal" name="Trades" parent="menu_trade_root" action="action_trade_deal" sequence="10"/>
+    <menuitem id="menu_trade_partner" name="Partners" parent="menu_trade_root" action="action_trade_partner" sequence="20"/>
+    <menuitem id="menu_trade_share" name="Partner Profit" parent="menu_trade_root" action="action_trade_share" sequence="30"/>
+</odoo>

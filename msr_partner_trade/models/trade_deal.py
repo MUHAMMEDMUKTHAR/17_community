@@ -1,0 +1,215 @@
+from odoo import _, api, fields, models
+from odoo.exceptions import UserError, ValidationError
+
+
+class TradeDeal(models.Model):
+    _name = 'msr.trade.deal'
+    _description = 'Trade'
+    _inherit = ['mail.thread', 'mail.activity.mixin']
+    _order = 'date desc, id desc'
+
+    name = fields.Char(
+        string='Reference', readonly=True, copy=False, default='New')
+    title = fields.Char(
+        string='Description', required=True, tracking=True,
+        help='Short text that identifies this trade.')
+    date = fields.Date(
+        string='Purchase Date', required=True, tracking=True,
+        default=fields.Date.context_today,
+        help='Investments made up to this date decide the share of each '
+             'partner in this trade.')
+    company_id = fields.Many2one(
+        'res.company', required=True, default=lambda self: self.env.company)
+    state = fields.Selection(
+        [('open', 'Open'), ('done', 'Closed')], default='open',
+        required=True, readonly=True, copy=False, tracking=True)
+    date_closed = fields.Date(readonly=True, copy=False)
+    note = fields.Text()
+    currency_aed_id = fields.Many2one(
+        'res.currency', compute='_compute_currencies')
+    currency_inr_id = fields.Many2one(
+        'res.currency', compute='_compute_currencies')
+
+    purchase_line_ids = fields.One2many(
+        'msr.trade.line', 'deal_id', string='Purchases',
+        domain=[('line_type', '=', 'purchase')],
+        context={'default_line_type': 'purchase'}, copy=True)
+    purchase_expense_ids = fields.One2many(
+        'msr.trade.line', 'deal_id', string='Purchase Expenses',
+        domain=[('line_type', '=', 'purchase_expense')],
+        context={'default_line_type': 'purchase_expense'}, copy=True)
+    sale_line_ids = fields.One2many(
+        'msr.trade.line', 'deal_id', string='Sales',
+        domain=[('line_type', '=', 'sale')],
+        context={'default_line_type': 'sale'})
+    sale_expense_ids = fields.One2many(
+        'msr.trade.line', 'deal_id', string='Sale Expenses',
+        domain=[('line_type', '=', 'sale_expense')],
+        context={'default_line_type': 'sale_expense'})
+    conversion_ids = fields.One2many(
+        'msr.trade.conversion', 'deal_id', string='Conversions')
+    share_ids = fields.One2many(
+        'msr.trade.share', 'deal_id', string='Partner Shares', copy=False)
+
+    purchase_aed = fields.Monetary(
+        string='Purchase (AED)', currency_field='currency_aed_id',
+        compute='_compute_amounts', store=True)
+    purchase_expense_aed = fields.Monetary(
+        string='Purchase Expenses (AED)', currency_field='currency_aed_id',
+        compute='_compute_amounts', store=True)
+    cost_aed = fields.Monetary(
+        string='Total Cost (AED)', currency_field='currency_aed_id',
+        compute='_compute_amounts', store=True)
+    sale_inr = fields.Monetary(
+        string='Sales (INR)', currency_field='currency_inr_id',
+        compute='_compute_amounts', store=True)
+    sale_expense_inr = fields.Monetary(
+        string='Sale Expenses (INR)', currency_field='currency_inr_id',
+        compute='_compute_amounts', store=True)
+    net_sale_inr = fields.Monetary(
+        string='Net Sales (INR)', currency_field='currency_inr_id',
+        compute='_compute_amounts', store=True)
+    converted_inr = fields.Monetary(
+        string='Converted (INR)', currency_field='currency_inr_id',
+        compute='_compute_amounts', store=True)
+    balance_inr = fields.Monetary(
+        string='Still to Convert (INR)', currency_field='currency_inr_id',
+        compute='_compute_amounts', store=True)
+    received_aed = fields.Monetary(
+        string='Received (AED)', currency_field='currency_aed_id',
+        compute='_compute_amounts', store=True)
+    profit_aed = fields.Monetary(
+        string='Profit (AED)', currency_field='currency_aed_id',
+        compute='_compute_amounts', store=True,
+        help='AED received from conversions - purchase - purchase expenses.')
+
+    def _compute_currencies(self):
+        self.currency_aed_id = self.env.ref('base.AED')
+        self.currency_inr_id = self.env.ref('base.INR')
+
+    @api.depends('purchase_line_ids.amount', 'purchase_expense_ids.amount',
+                 'sale_line_ids.amount', 'sale_expense_ids.amount',
+                 'conversion_ids.amount_inr', 'conversion_ids.amount_aed')
+    def _compute_amounts(self):
+        for deal in self:
+            deal.purchase_aed = sum(deal.purchase_line_ids.mapped('amount'))
+            deal.purchase_expense_aed = sum(
+                deal.purchase_expense_ids.mapped('amount'))
+            deal.cost_aed = deal.purchase_aed + deal.purchase_expense_aed
+            deal.sale_inr = sum(deal.sale_line_ids.mapped('amount'))
+            deal.sale_expense_inr = sum(
+                deal.sale_expense_ids.mapped('amount'))
+            deal.net_sale_inr = deal.sale_inr - deal.sale_expense_inr
+            deal.converted_inr = sum(deal.conversion_ids.mapped('amount_inr'))
+            deal.balance_inr = deal.net_sale_inr - deal.converted_inr
+            deal.received_aed = sum(deal.conversion_ids.mapped('amount_aed'))
+            deal.profit_aed = deal.received_aed - deal.cost_aed
+
+    @api.constrains('converted_inr', 'net_sale_inr')
+    def _check_converted(self):
+        for deal in self:
+            if deal.converted_inr and deal.currency_inr_id.compare_amounts(
+                    deal.converted_inr, deal.net_sale_inr) > 0:
+                raise ValidationError(_(
+                    '%(deal)s: the converted amount (INR %(converted).2f) is '
+                    'more than the net sales (INR %(net).2f).',
+                    deal=deal.name, converted=deal.converted_inr,
+                    net=deal.net_sale_inr))
+
+    @api.depends('name', 'title')
+    def _compute_display_name(self):
+        for deal in self:
+            deal.display_name = ' - '.join(
+                filter(None, [deal.name, deal.title]))
+
+    @api.model_create_multi
+    def create(self, vals_list):
+        for vals in vals_list:
+            company_id = vals.get('company_id') or self.env.company.id
+            vals['name'] = self.env['ir.sequence'].with_company(
+                company_id).next_by_code('msr.trade.deal') or 'New'
+        deals = super().create(vals_list)
+        deals._refresh_shares()
+        return deals
+
+    def write(self, vals):
+        locked = {'title', 'date', 'company_id', 'purchase_line_ids',
+                  'purchase_expense_ids', 'sale_line_ids', 'sale_expense_ids',
+                  'conversion_ids', 'share_ids'}
+        if locked & set(vals):
+            self._check_open()
+        res = super().write(vals)
+        if {'date', 'company_id'} & set(vals):
+            self._refresh_shares()
+        return res
+
+    @api.ondelete(at_uninstall=False)
+    def _unlink_except_closed(self):
+        self._check_open()
+
+    def _check_open(self):
+        closed = self.filtered(lambda deal: deal.state == 'done')
+        if closed:
+            raise UserError(_(
+                '%s is closed. Reopen it before making changes.',
+                ', '.join(closed.mapped('name'))))
+
+    @api.model
+    def _refresh_open_deals(self, companies):
+        self.search([
+            ('state', '=', 'open'), ('company_id', 'in', companies.ids),
+        ])._refresh_shares()
+
+    def _refresh_shares(self):
+        """Align the partner capital of open trades with the investments.
+
+        Closed trades keep the shares they were closed with.
+        """
+        aed = self.env.ref('base.AED')
+        for deal in self.filtered(lambda d: d.state == 'open'):
+            capital = {
+                partner.id: amount
+                for partner, amount in self.env[
+                    'msr.trade.investment']._read_group(
+                        [('company_id', '=', deal.company_id.id),
+                         ('date', '<=', deal.date)],
+                        ['partner_id'], ['signed_amount_aed:sum'])
+                if aed.compare_amounts(amount, 0) > 0
+            }
+            commands = []
+            for share in deal.share_ids:
+                amount = capital.pop(share.partner_id.id, None)
+                if amount is None:
+                    commands.append((2, share.id))
+                elif aed.compare_amounts(amount, share.invested_aed):
+                    commands.append((1, share.id, {'invested_aed': amount}))
+            commands += [
+                (0, 0, {'partner_id': partner_id, 'invested_aed': amount})
+                for partner_id, amount in capital.items()]
+            if commands:
+                deal.write({'share_ids': commands})
+
+    def action_close(self):
+        self._check_open()
+        self._refresh_shares()
+        for deal in self:
+            if not deal.purchase_aed or not deal.sale_inr:
+                raise UserError(_(
+                    '%s: enter the purchase and the sale before closing.',
+                    deal.name))
+            if deal.currency_inr_id.compare_amounts(deal.balance_inr, 0):
+                raise UserError(_(
+                    '%(deal)s: INR %(balance).2f is not converted to AED yet.',
+                    deal=deal.name, balance=deal.balance_inr))
+            if not deal.share_ids:
+                raise UserError(_(
+                    '%s: no partner has an investment on or before the '
+                    'purchase date.', deal.name))
+        self.write({
+            'state': 'done',
+            'date_closed': fields.Date.context_today(self),
+        })
+
+    def action_reopen(self):
+        self.write({'state': 'open', 'date_closed': False})
+        self._refresh_shares()

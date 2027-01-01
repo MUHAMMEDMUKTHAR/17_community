@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <!-- Both currencies must be active to show their symbols on screen. -->
+    <function model="res.currency" name="write">
+        <value eval="[ref('base.AED'), ref('base.INR')]"/>
+        <value eval="{'active': True}"/>
+    </function>
+    <data noupdate="1">
+        <record id="seq_trade_deal" model="ir.sequence">
+            <field name="name">Trade</field>
+            <field name="code">msr.trade.deal</field>
+            <field name="prefix">TRD/%(year)s/</field>
+            <field name="padding">4</field>
+            <field name="company_id" eval="False"/>
+        </record>
+    </data>
+</odoo>
