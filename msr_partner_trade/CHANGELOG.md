@@ -1,3 +1,7 @@
+## 17.0.1.2.1 - 2027-01-01
+### Fixed
+- The dashboard could not be scrolled
+
 ## 17.0.1.2.0 - 2027-01-01
 ### Added
 - Loans: lender (a partner or someone else), care of, amount in AED or INR,

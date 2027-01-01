@@ -1,7 +1,9 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <templates xml:space="preserve">
     <t t-name="msr_partner_trade.Dashboard">
-        <div class="o_action o_mpt_dash" t-att-class="{ 'o_mpt_loading': state.loading }" t-att-aria-busy="state.loading ? 'true' : 'false'">
+        <!-- Odoo sets overflow: hidden on .o_action, so the scrolling area is inside it. -->
+        <div class="o_action">
+        <div class="o_mpt_dash" t-att-class="{ 'o_mpt_loading': state.loading }" t-att-aria-busy="state.loading ? 'true' : 'false'">
             <t t-set="d" t-value="state.data"/>
             <header class="o_mpt_hero">
                 <div class="o_mpt_wrap">
@@ -164,6 +166,7 @@
                     </div>
                 </div>
             </main>
+        </div>
         </div>
     </t>
 </templates>
