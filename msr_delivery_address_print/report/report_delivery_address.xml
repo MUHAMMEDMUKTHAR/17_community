@@ -1,0 +1,86 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="paperformat_delivery_labels" model="report.paperformat">
+        <field name="name">A4 Delivery Labels</field>
+        <field name="format">A4</field>
+        <field name="orientation">Portrait</field>
+        <field name="margin_top">8</field>
+        <field name="margin_bottom">8</field>
+        <field name="margin_left">7</field>
+        <field name="margin_right">7</field>
+        <field name="header_line" eval="False"/>
+        <field name="header_spacing">0</field>
+        <field name="dpi">90</field>
+    </record>
+
+    <record id="action_report_delivery_address" model="ir.actions.report">
+        <field name="name">Delivery Address Labels</field>
+        <field name="model">sale.order</field>
+        <field name="report_type">qweb-pdf</field>
+        <field name="report_name">msr_delivery_address_print.report_delivery_address</field>
+        <field name="report_file">msr_delivery_address_print.report_delivery_address</field>
+        <field name="print_report_name">'Delivery Addresses'</field>
+        <field name="paperformat_id" ref="paperformat_delivery_labels"/>
+        <field name="binding_model_id" ref="sale.model_sale_order"/>
+        <field name="binding_type">report</field>
+    </record>
+
+    <template id="report_delivery_address">
+        <t t-call="web.html_container">
+            <div class="page">
+                <style>
+                    .msr-lbl-table { width: 100%; border-collapse: separate; border-spacing: 6px; }
+                    .msr-lbl { width: 50%; height: 64mm; vertical-align: top; border: 1.5px dashed #444;
+                               padding: 3mm 4mm; font-family: Arial, sans-serif; page-break-inside: avoid; }
+                    .msr-head { border-bottom: 1px solid #999; padding-bottom: 1.5mm; margin-bottom: 2mm; }
+                    .msr-ord { font-size: 17px; font-weight: bold; }
+                    .msr-pay { float: right; font-size: 13px; font-weight: bold; padding: 1px 6px; border: 1.5px solid #000; }
+                    .msr-to { font-size: 10px; color: #555; text-transform: uppercase; }
+                    .msr-name { font-size: 15px; font-weight: bold; margin: 0.5mm 0 1mm; }
+                    .msr-addr { font-size: 13px; line-height: 1.35; }
+                    .msr-ph { font-size: 15px; font-weight: bold; margin-top: 2mm; }
+                    .msr-from { font-size: 9px; color: #666; margin-top: 2mm; border-top: 1px dotted #bbb; padding-top: 1mm; }
+                    tr { page-break-inside: avoid; }
+                </style>
+                <t t-set="company" t-value="docs[:1].company_id or env.company"/>
+                <table class="msr-lbl-table">
+                    <t t-foreach="range(0, len(docs), 2)" t-as="i">
+                        <tr>
+                            <t t-foreach="docs[i:i + 2]" t-as="o">
+                                <t t-set="ship" t-value="o.partner_shipping_id"/>
+                                <t t-set="pay" t-value="payment_info(o)"/>
+                                <td class="msr-lbl">
+                                    <div class="msr-head">
+                                        <span class="msr-ord" t-out="o.name"/>
+                                        <span t-if="pay[0]" class="msr-pay">
+                                            <t t-out="pay[0]"/>
+                                            <t t-if="pay[1]"> <t t-out="o.amount_total" t-options="{'widget': 'monetary', 'display_currency': o.currency_id}"/></t>
+                                        </span>
+                                        <div style="font-size:10px;color:#555;" t-out="o.date_order" t-options="{'widget': 'date'}"/>
+                                    </div>
+                                    <div class="msr-to">Deliver to</div>
+                                    <div class="msr-name" t-out="ship.name"/>
+                                    <div class="msr-addr">
+                                        <div t-if="ship.street" t-out="ship.street"/>
+                                        <div t-if="ship.street2" t-out="ship.street2"/>
+                                        <div>
+                                            <t t-out="ship.city or ''"/><t t-if="ship.city and ship.state_id">, </t><t t-out="ship.state_id.name or ''"/>
+                                            <t t-if="ship.zip"> - <b t-out="ship.zip"/></t>
+                                        </div>
+                                        <div t-if="ship.country_id and ship.country_id.code != 'IN'" t-out="ship.country_id.name"/>
+                                    </div>
+                                    <div class="msr-ph">Mobile: <t t-out="phone_of(o) or '-'"/></div>
+                                    <div class="msr-from">
+                                        From: <t t-out="company.name"/>, <t t-out="company.city or ''"/>
+                                        <t t-if="company.phone"> | <t t-out="company.phone"/></t>
+                                    </div>
+                                </td>
+                            </t>
+                            <td t-if="len(docs[i:i + 2]) == 1" style="width:50%;"/>
+                        </tr>
+                    </t>
+                </table>
+            </div>
+        </t>
+    </template>
+</odoo>
