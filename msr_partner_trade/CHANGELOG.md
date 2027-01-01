@@ -1,3 +1,7 @@
+## 17.0.1.3.1 - 2027-01-01
+### Changed
+- The For Trade field is removed from the loan form
+
 ## 17.0.1.3.0 - 2027-01-01
 ### Added
 - Make Inactive: pays back the investment, the profit and the loans of a

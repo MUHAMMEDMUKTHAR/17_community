@@ -27,7 +27,6 @@
                             <field name="lender_phone" widget="phone" invisible="lender_type != 'other'"/>
                             <field name="care_of_partner_id" options="{'no_create': True}"
                                    invisible="lender_type != 'other'" required="lender_type == 'other'"/>
-                            <field name="deal_id" options="{'no_create': True}"/>
                             <field name="company_id" groups="base.group_multi_company"/>
                         </group>
                         <group string="Amount">
