@@ -1,0 +1,15 @@
+// Same design for people who use Odoo in dark mode.
+.o_mpt_dash, .o_web_client {
+    --mpt-ink: #e7efee;
+    --mpt-soft: #a3b5b4;
+    --mpt-line: #3a4447;
+    --mpt-page: #1b2022;
+    --mpt-bad: #ff8f78;
+    --mpt-surface: #262d30;
+    --mpt-link: #7fd1c9;
+    --mpt-tint: #2f3f40;
+    --mpt-tint2: #3b5051;
+    --mpt-hover: #2c3538;
+    --mpt-ontint: #cfe9e6;
+}
+.o_mpt_dash, .o_mpt_view { color-scheme: dark; }

@@ -6,6 +6,12 @@
     --mpt-line: #dfe7e6;
     --mpt-page: #f3f6f5;
     --mpt-bad: #b3361f;
+    --mpt-surface: #fff;
+    --mpt-link: #0f5c5c;
+    --mpt-tint: #e8f1f0;
+    --mpt-tint2: #d8e6e4;
+    --mpt-hover: #f5f9f8;
+    --mpt-ontint: #0c4a4a;
 }
 
 .o_mpt_dash {
@@ -104,7 +110,7 @@
     .o_mpt_actions {
         display: grid;
         grid-template-columns: repeat(3, 1fr);
-        background: #fff;
+        background: var(--mpt-surface);
         border-radius: 12px;
         box-shadow: 0 4px 14px rgba(15, 60, 60, 0.14);
 
@@ -124,14 +130,14 @@
             &:first-child { border-radius: 12px 0 0 12px; }
             &:last-child { border-radius: 0 12px 12px 0; }
 
-            .fa { font-size: 1.25rem; color: var(--mpt-deep); }
-            &:hover { background: #eaf2f1; }
+            .fa { font-size: 1.25rem; color: var(--mpt-link); }
+            &:hover { background: var(--mpt-tint); }
             & + button { border-inline-start: 1px solid var(--mpt-line); }
         }
     }
     .o_mpt_now {
         margin-top: 16px;
-        background: #fff;
+        background: var(--mpt-surface);
         border-radius: 12px;
     }
     // On a phone: one line per figure, so large amounts always fit.
@@ -147,14 +153,14 @@
         & + .o_mpt_stat { border-top: 1px solid var(--mpt-line); }
         strong { font-size: 1.25rem; grid-column: 2; }
         small { grid-column: 1 / -1; color: var(--mpt-soft); font-size: 0.875rem; }
-        &:hover { background: #f8fbfa; }
+        &:hover { background: var(--mpt-hover); }
     }
     .o_mpt_stat_label { font-weight: 600; }
 
     .o_mpt_columns { display: grid; gap: 16px; margin-top: 16px; }
     .o_mpt_col { display: grid; gap: 16px; align-content: start; min-width: 0; }
     .o_mpt_card {
-        background: #fff;
+        background: var(--mpt-surface);
         border-radius: 12px;
         padding: 8px 16px 14px;
         min-width: 0;
@@ -170,7 +176,7 @@
     .o_mpt_link {
         min-height: 44px;
         padding: 0 4px;
-        color: var(--mpt-deep);
+        color: var(--mpt-link);
         font-weight: 600;
 
         &:hover { text-decoration: underline; }
@@ -213,7 +219,7 @@
         display: block;
         height: 8px;
         border-radius: 4px;
-        background: #dce8e6;
+        background: var(--mpt-tint2);
         overflow: hidden;
 
         span { display: block; height: 100%; background: var(--mpt-deep); border-radius: 4px; }
@@ -224,8 +230,8 @@
         border-radius: 999px;
         font-size: 0.8125rem;
         font-weight: 600;
-        background: #e3eeec;
-        color: #0c4a4a;
+        background: var(--mpt-tint);
+        color: var(--mpt-ontint);
 
         &.o_mpt_stage_ready { background: var(--mpt-gold); color: #3d2e00; }
     }
@@ -300,11 +306,11 @@
     }
     .btn-outline-primary {
         border-color: var(--mpt-deep);
-        color: var(--mpt-deep);
+        color: var(--mpt-link);
 
         &:hover, &:focus, &:active { background-color: var(--mpt-deep); border-color: var(--mpt-deep); color: #fff; }
     }
-    .o_breadcrumb a, .o_back_button, .o_control_panel a { color: var(--mpt-deep); }
+    .o_breadcrumb a, .o_back_button, .o_control_panel a { color: var(--mpt-link); }
     .o_searchview { border-color: var(--mpt-line); }
     .o_searchview_facet_label { background-color: var(--mpt-deep) !important; }
 
@@ -327,7 +333,7 @@
     font-variant-numeric: tabular-nums;
 
     .o_content, .o_form_sheet_bg { background: var(--mpt-page) !important; }
-    .o_form_uri, .o_external_button { color: var(--mpt-deep); }
+    .o_form_uri, .o_external_button { color: var(--mpt-link); }
     .badge { border-radius: 999px; padding: 4px 10px; font-weight: 600; }
 
     // ---------------------------------------------------------------- forms
@@ -356,7 +362,7 @@
         border: 0;
         border-radius: 12px;
     }
-    .alert-info { background: #e3eeec; color: #0c4a4a; }
+    .alert-info { background: var(--mpt-tint); color: var(--mpt-ontint); }
 
     .o_mpt_head {
         display: flex;
@@ -396,13 +402,13 @@
         gap: 8px;
         margin: -32px 0 16px;
         padding: 10px;
-        background: #fff;
+        background: var(--mpt-surface);
         border-radius: 12px;
         box-shadow: 0 4px 14px rgba(15, 60, 60, 0.14);
 
         .btn { min-height: 44px; padding-inline: 16px; border-radius: 8px; font-weight: 600; }
-        .btn-secondary { background: #eaf2f1; border-color: #eaf2f1; color: #0c4a4a; }
-        .btn-secondary:hover { background: #d5e5e3; }
+        .btn-secondary { background: var(--mpt-tint); border-color: var(--mpt-tint); color: var(--mpt-ontint); }
+        .btn-secondary:hover { background: var(--mpt-tint2); }
     }
     // No buttons to show (a new record, or a user who may only look).
     .o_mpt_buttons:not(:has(.btn)) { visibility: hidden; margin-bottom: 0; padding-block: 0; height: 16px; }
@@ -447,25 +453,25 @@
             color: var(--mpt-soft);
             white-space: nowrap;
 
-            &.active { color: var(--mpt-deep); font-weight: 700; border-bottom-color: var(--mpt-gold); }
+            &.active { color: var(--mpt-link); font-weight: 700; border-bottom-color: var(--mpt-gold); }
         }
     }
-    .o_field_x2many_list_row_add a, .o_field_x2many .o-kanban-button-new { color: var(--mpt-deep); font-weight: 600; }
+    .o_field_x2many_list_row_add a, .o_field_x2many .o-kanban-button-new { color: var(--mpt-link); font-weight: 600; }
 
     // ---------------------------------------------------------------- lists
     .o_list_table {
-        thead, thead th { background: #fff; color: var(--mpt-soft); font-weight: 600; border-color: var(--mpt-line); }
+        thead, thead th { background: var(--mpt-surface); color: var(--mpt-soft); font-weight: 600; border-color: var(--mpt-line); }
         tbody tr > td { border-color: var(--mpt-line); }
         tfoot td { font-weight: 700; }
     }
     .o_kanban_record { border-radius: 12px !important; }
 
     &.o_list_view .o_content { padding: 16px; }
-    &.o_list_view .o_list_renderer { background: #fff; border-radius: 12px; padding: 0 8px; height: auto; max-height: 100%; }
+    &.o_list_view .o_list_renderer { background: var(--mpt-surface); border-radius: 12px; padding: 0 8px; height: auto; max-height: 100%; }
     &.o_list_view .o_list_table {
         thead th { height: 48px; vertical-align: middle; }
         tbody tr.o_data_row > td { padding-block: 13px; }
-        tbody tr.o_data_row:hover > td { background: #f3f8f7; }
+        tbody tr.o_data_row:hover > td { background: var(--mpt-hover); }
         // Empty filler rows only add lines.
         tbody tr:not(.o_data_row):not(.o_group_header) > td { border: 0; }
     }
@@ -477,7 +483,7 @@
         width: 100%;
         margin: 0;
         padding: 14px 16px;
-        background: #fff;
+        background: var(--mpt-surface);
         border: 0;
         border-radius: 12px;
     }
@@ -494,10 +500,10 @@
         &.o-aside { padding: 16px; }
     }
     .o-mail-Chatter {
-        background: #fff;
+        background: var(--mpt-surface);
         border-radius: 12px;
 
-        .o-mail-Chatter-top { background: #fff; border-radius: 12px 12px 0 0; }
+        .o-mail-Chatter-top { background: var(--mpt-surface); border-radius: 12px 12px 0 0; }
         .o-mail-Chatter-topbar {
             align-items: center;
             padding-block: 6px;
@@ -509,33 +515,33 @@
                 border-radius: 8px;
                 font-weight: 600;
             }
-            .btn-secondary { background: #eaf2f1; border-color: #eaf2f1; color: #0c4a4a; }
-            .btn-secondary:hover { background: #d5e5e3; }
-            .btn-link, .text-action { color: var(--mpt-deep) !important; }
-            .text-success { color: var(--mpt-deep) !important; font-weight: 600; }
+            .btn-secondary { background: var(--mpt-tint); border-color: var(--mpt-tint); color: var(--mpt-ontint); }
+            .btn-secondary:hover { background: var(--mpt-tint2); }
+            .btn-link, .text-action { color: var(--mpt-link) !important; }
+            .text-success { color: var(--mpt-link) !important; font-weight: 600; }
         }
         .o-mail-Composer .border { border-color: var(--mpt-line) !important; border-radius: 10px !important; }
         .o-mail-Composer .border:focus-within { border-color: var(--mpt-deep) !important; }
         .o-mail-Composer-send { min-height: 44px; border-radius: 8px; font-weight: 600; }
 
-        .o-mail-Thread { background: #fff; border-radius: 0 0 12px 12px; padding-bottom: 8px !important; }
+        .o-mail-Thread { background: var(--mpt-surface); border-radius: 0 0 12px 12px; padding-bottom: 8px !important; }
         .o-mail-DateSection {
             padding: 14px 16px 2px !important;
 
             hr { display: none; }
-            span { padding: 2px 12px !important; background: #e3eeec; color: #0c4a4a !important; border-radius: 999px; font-size: 0.8125rem; }
+            span { padding: 2px 12px !important; background: var(--mpt-tint); color: var(--mpt-ontint) !important; border-radius: 999px; font-size: 0.8125rem; }
         }
         .o-mail-Message {
             margin: 0 !important;
             padding-block: 12px !important;
 
             & + .o-mail-Message { border-top: 1px solid var(--mpt-line); }
-            &.o-mail-Message:hover { background: #f8fbfa; }
+            &.o-mail-Message:hover { background: var(--mpt-hover); }
         }
         .o-mail-Message-avatar, .o-mail-Composer-avatar { border-radius: 50% !important; }
         .o-mail-Message-date { color: var(--mpt-soft) !important; opacity: 1 !important; }
         .o-mail-Message-body { line-height: 1.5; }
-        .o-mail-Message-body b { color: var(--mpt-deep); }
+        .o-mail-Message-body b { color: var(--mpt-link); }
         .o-mail-Message-tracking {
             display: block;
             list-style: none;
@@ -543,7 +549,7 @@
             color: var(--mpt-soft);
         }
         ul:has(.o-mail-Message-tracking) { padding-inline-start: 0 !important; }
-        .o-mail-Message-trackingNew { color: var(--mpt-deep) !important; }
+        .o-mail-Message-trackingNew { color: var(--mpt-link) !important; }
         .o-mail-Message-trackingField { font-style: normal !important; color: var(--mpt-soft); }
     }
 
@@ -557,14 +563,16 @@
 }
 // A form in a pop-up already has the dialog around it.
 .modal .o_mpt_view .o_form_sheet { border-radius: 0; }
-.modal .o_mpt_view .o_form_sheet_bg, .modal .o_mpt_view .o_content { background: #fff !important; }
+.modal .o_mpt_view .o_form_sheet_bg, .modal .o_mpt_view .o_content { background: var(--mpt-surface) !important; }
 
 // ------------------------------------------------- newer Odoo, and dark mode
-.o_mpt_dash, .o_mpt_view { color-scheme: light; }
-.o_mpt_dash .o_mpt_actions .oi { font-size: 1.375rem; color: var(--mpt-deep); }
+.o_mpt_dash .o_mpt_actions .oi { font-size: 1.375rem; color: var(--mpt-link); }
 .o_mpt_dash h1, .o_mpt_dash h2, .o_mpt_dash strong { color: inherit; }
 .o_mpt_view {
-    .o_form_sheet { background: #fff !important; color: var(--mpt-ink); }
+    .o_form_sheet { background: var(--mpt-surface) !important; color: var(--mpt-ink); }
+    .o_list_renderer, .o_list_table, .o_list_table td, .o_list_table th, .o_notebook_headers, .o_notebook .nav-tabs, .o_notebook .nav-item, .o_notebook .tab-content { background-color: var(--mpt-surface) !important; }
+    .o_notebook .nav-link, .o_notebook .nav-link.active { background: none !important; border-top: 0 !important; }
+    .o_list_table td, .o_list_table tr { border-color: var(--mpt-line) !important; }
     .o_form_sheet .o_input, .o_form_sheet .o_field_widget, .o_form_sheet .o_group, .o_form_sheet td { color: inherit; }
     .o_form_sheet .text-muted { color: var(--mpt-soft) !important; }
     .o_mpt_tiles .o_field_widget { margin: 0 !important; padding: 0 !important; }
