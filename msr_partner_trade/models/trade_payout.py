@@ -81,6 +81,11 @@ class TradePayout(models.Model):
     @api.constrains('amount', 'currency_id', 'rate', 'partner_id',
                     'payout_type')
     def _check_balance(self):
+        # Two withdrawals at the same moment do not see each other. Touching
+        # the partner makes the second one start again and see the first.
+        self.env.cr.execute(
+            'UPDATE msr_trade_partner SET write_date = write_date '
+            'WHERE id IN %s', [tuple(self.partner_id.ids)])
         for payout in self.filtered(lambda p: p.payout_type == 'loss'):
             if payout.currency_aed_id.compare_amounts(
                     payout.partner_id.profit_balance_aed, 0) > 0:
@@ -90,11 +95,11 @@ class TradePayout(models.Model):
             if partner.currency_aed_id.compare_amounts(
                     partner.profit_balance_aed, 0) < 0:
                 raise ValidationError(_(
-                    '%(partner)s has AED %(available).2f of profit from '
+                    '%(partner)s has AED %(available)s of profit from '
                     'closed trades, but the withdrawals come to AED '
-                    '%(taken).2f.', partner=partner.name,
-                    available=partner.profit_closed_aed,
-                    taken=partner.profit_taken_aed))
+                    '%(taken)s.', partner=partner.name,
+                    available=f'{partner.profit_closed_aed:,.2f}',
+                    taken=f'{partner.profit_taken_aed:,.2f}'))
 
     def _sync_investment(self):
         for payout in self.with_context(

@@ -1,6 +1,8 @@
 from odoo import _, api, fields, models
 from odoo.exceptions import ValidationError
 
+from .trade_log import check_text
+
 
 class TradeLineMixin(models.AbstractModel):
     _name = 'msr.trade.line.mixin'
@@ -55,6 +57,11 @@ class TradeLine(models.Model):
         ('amount_positive', 'CHECK(amount > 0)',
          'The amount must be greater than zero.'),
     ]
+
+    @api.constrains('name')
+    def _check_name(self):
+        check_text(self.filtered(
+            lambda line: line.line_type != 'sale'), 'name')
 
     @api.constrains('date', 'line_type', 'deal_id')
     def _check_date(self):

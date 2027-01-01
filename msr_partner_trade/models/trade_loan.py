@@ -1,6 +1,8 @@
 from odoo import _, api, fields, models
 from odoo.exceptions import UserError, ValidationError
 
+from .trade_log import check_text
+
 
 class TradeLoan(models.Model):
     _name = 'msr.trade.loan'
@@ -142,6 +144,7 @@ class TradeLoan(models.Model):
     @api.constrains('lender_type', 'lender_partner_id', 'lender_name',
                     'care_of_partner_id')
     def _check_lender(self):
+        check_text(self, 'lender_name')
         for loan in self:
             if loan.lender_type == 'partner' and not loan.lender_partner_id:
                 raise ValidationError(_('Choose the partner who lent.'))
@@ -174,10 +177,10 @@ class TradeLoan(models.Model):
                     'Return By cannot be before the date of borrowing.'))
             if loan.balance < 0:
                 raise ValidationError(_(
-                    '%(loan)s: only %(currency)s %(amount).2f was borrowed, '
+                    '%(loan)s: only %(currency)s %(amount)s was borrowed, '
                     'so more than that cannot be returned.',
                     loan=loan.display_name, currency=loan.currency_id.name,
-                    amount=loan.amount))
+                    amount=f'{loan.amount:,.2f}'))
             if any(line.date < loan.date for line in loan.repayment_ids):
                 raise ValidationError(_(
                     '%s: money cannot be returned before it was borrowed.',

@@ -688,3 +688,34 @@ class TestPartnerTrade(TransactionCase):
         for text in ('AED 1,000.00, Rashid', 'lender_phone>555',
                      'note>Urgent'):
             self.assertIn(text, body)
+
+    def test_user_without_email(self):
+        user = new_test_user(
+            self.env, 'no_mail', 'msr_partner_trade.group_trade_manager',
+            company_id=self.company.id, company_ids=[(4, self.company.id)])
+        user.partner_id.email = False
+        deal = self._deal().with_user(user)
+        deal.purchase_line_ids.amount = 9000
+        deal.action_close()
+        self.assertIn('AED 9,000.00', self._bodies(deal))
+
+    def test_empty_texts_and_rates(self):
+        deal = self._deal()
+        for record, vals in (
+                (deal, {'title': '  '}), (self.a, {'name': ' '}),
+                (deal.purchase_line_ids, {'name': ' '}),
+                (self._loan(), {'lender_name': ' '}),
+                (self.a.investment_ids, {
+                    'currency_id': self.env.ref('base.INR').id,
+                    'rate': 0.04})):
+            with self.assertRaises(ValidationError), self.cr.savepoint():
+                record.write(vals)
+                record.flush_recordset()
+
+    def test_amounts_have_two_decimals(self):
+        deal = self._deal(conversion_ids=[])
+        deal.purchase_line_ids.amount = 100.555
+        deal.flush_recordset()
+        deal.invalidate_recordset()
+        deal.purchase_line_ids.invalidate_recordset()
+        self.assertEqual(deal.purchase_line_ids.amount, 100.56)

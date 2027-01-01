@@ -1,3 +1,12 @@
+## 17.0.1.7.1 - 2027-01-02
+### Fixed
+- Users without an email address could not save changes
+- The same profit could be withdrawn twice by two people at the same moment
+- Names and descriptions of only spaces, and an INR investment with the rate
+  the wrong way round (0.04), were accepted
+- Amounts are kept with two decimals
+- Large amounts ran out of their box on phones
+
 ## 17.0.1.7.0 - 2027-01-02
 ### Added
 - The history below a trade, partner or loan records every change: what a new

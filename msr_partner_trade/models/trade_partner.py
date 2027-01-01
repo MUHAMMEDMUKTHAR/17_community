@@ -6,6 +6,8 @@ from odoo import _, api, fields, models
 from odoo.exceptions import ValidationError
 from odoo.tools.misc import format_date
 
+from .trade_log import check_text
+
 
 class TradePartner(models.Model):
     _name = 'msr.trade.partner'
@@ -90,6 +92,10 @@ class TradePartner(models.Model):
                 partner.payout_ids.mapped('amount_aed'))
             partner.profit_balance_aed = (
                 partner.profit_closed_aed - partner.profit_taken_aed)
+
+    @api.constrains('name')
+    def _check_name(self):
+        check_text(self, 'name')
 
     @api.constrains('active', 'invested_aed')
     def _check_archive(self):
@@ -314,10 +320,9 @@ class TradeInvestment(models.Model):
         for line in self:
             if line.currency_id not in allowed:
                 raise ValidationError(_('Use AED or INR for investments.'))
-            if line.is_inr and line.rate <= 0:
+            if line.is_inr and line.rate < 1:
                 raise ValidationError(_(
-                    'Enter the conversion rate (INR per 1 AED) for the INR '
-                    'investment.'))
+                    'Enter the rate as INR per 1 AED, for example 25.50.'))
 
     @api.constrains('amount', 'currency_id', 'rate', 'move_type', 'date',
                     'partner_id')

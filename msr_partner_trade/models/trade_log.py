@@ -1,7 +1,18 @@
 from markupsafe import Markup
 
 from odoo import _, api, models
+from odoo.exceptions import ValidationError
+from odoo.tools import float_round
 from odoo.tools.misc import format_date
+
+
+def check_text(records, name):
+    """Refuse a text that holds nothing but spaces."""
+    for record in records:
+        if record[name] and not record[name].strip():
+            raise ValidationError(_(
+                'Enter the %s.',
+                record._fields[name]._description_string(record.env)))
 
 
 class TradeLogMixin(models.AbstractModel):
@@ -59,14 +70,24 @@ class TradeLogMixin(models.AbstractModel):
         for parent, text in messages:
             grouped.setdefault(parent, []).append(text)
         for parent, texts in grouped.items():
-            parent.message_post(body=Markup('<br/>').join(texts))
+            # Not message_post: that refuses users without an email address.
+            parent._message_log(body=Markup('<br/>').join(texts))
 
     def _log_added(self):
         return [self._log_line(_('Added'), line._log_summary())
                 for line in self]
 
+    @api.model
+    def _round_amounts(self, vals):
+        # Odoo rounds only with a stored currency. AED and INR: 2 decimals.
+        for name in ('amount', 'amount_inr'):
+            if isinstance(vals.get(name), float):
+                vals[name] = float_round(vals[name], precision_digits=2)
+        return vals
+
     @api.model_create_multi
     def create(self, vals_list):
+        vals_list = [self._round_amounts(dict(vals)) for vals in vals_list]
         lines = super().create(vals_list)
         if self._log_fields:
             lines._log_post([
@@ -75,6 +96,7 @@ class TradeLogMixin(models.AbstractModel):
         return lines
 
     def write(self, vals):
+        vals = self._round_amounts(dict(vals))
         if not self._log_fields:
             return super().write(vals)
         # An amount also reads differently after a change of its currency.

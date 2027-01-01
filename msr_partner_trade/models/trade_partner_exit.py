@@ -57,9 +57,9 @@ class TradePartnerExit(models.TransientModel):
         capital, profit = self.capital_aed, self.profit_aed
         if aed.compare_amounts(capital + profit, 0) < 0:
             raise UserError(_(
-                'The losses of %(partner)s are AED %(amount).2f more than the '
+                'The losses of %(partner)s are AED %(amount)s more than the '
                 'investment. Record what the partner pays in as an investment '
-                'first.', partner=partner.name, amount=-(capital + profit)))
+                'first.', partner=partner.name, amount=f'{-(capital + profit):,.2f}'))
         note = self.note or _('Final settlement')
         vals = {'partner_id': partner.id, 'date': self.date, 'note': note}
         if aed.compare_amounts(profit, 0):

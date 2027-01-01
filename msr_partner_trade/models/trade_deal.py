@@ -1,6 +1,8 @@
 from odoo import _, api, fields, models
 from odoo.exceptions import UserError, ValidationError
 
+from .trade_log import check_text
+
 
 class TradeDeal(models.Model):
     _name = 'msr.trade.deal'
@@ -188,6 +190,10 @@ class TradeDeal(models.Model):
             lambda line: self.net_sale_inr <= 0
             or not inr.is_zero(line.amount_inr))
 
+    @api.constrains('title')
+    def _check_title(self):
+        check_text(self, 'title')
+
     @api.constrains('date')
     def _check_line_dates(self):
         for deal in self:
@@ -205,10 +211,10 @@ class TradeDeal(models.Model):
             if deal.converted_inr and deal.currency_inr_id.compare_amounts(
                     deal.converted_inr, deal.net_sale_inr) > 0:
                 raise ValidationError(_(
-                    '%(deal)s: the converted amount (INR %(converted).2f) is '
-                    'more than the net sales (INR %(net).2f).',
-                    deal=deal.name, converted=deal.converted_inr,
-                    net=deal.net_sale_inr))
+                    '%(deal)s: the converted amount (INR %(converted)s) is '
+                    'more than the net sales (INR %(net)s).',
+                    deal=deal.name, converted=f'{deal.converted_inr:,.2f}',
+                    net=f'{deal.net_sale_inr:,.2f}'))
 
     @api.depends('name', 'title')
     def _compute_display_name(self):
@@ -288,7 +294,7 @@ class TradeDeal(models.Model):
 
     def _log_shares(self):
         for deal in self:
-            deal.message_post(body=self.env['msr.trade.line']._log_line(
+            deal._message_log(body=self.env['msr.trade.line']._log_line(
                 _('Partner shares'), ', '.join(
                     '%s %.2f %%' % (share.partner_id.name, share.percentage)
                     for share in deal.share_ids) or _('none')))
@@ -348,8 +354,8 @@ class TradeDeal(models.Model):
                     deal.name))
             if deal.currency_inr_id.compare_amounts(deal.balance_inr, 0):
                 raise UserError(_(
-                    '%(deal)s: INR %(balance).2f is not converted to AED yet.',
-                    deal=deal.name, balance=deal.balance_inr))
+                    '%(deal)s: INR %(balance)s is not converted to AED yet.',
+                    deal=deal.name, balance=f'{deal.balance_inr:,.2f}'))
             if not deal.share_ids:
                 raise UserError(_(
                     '%s: no partner has an investment on or before the '
