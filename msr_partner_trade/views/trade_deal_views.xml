@@ -4,17 +4,17 @@
         <field name="name">msr.trade.deal.form</field>
         <field name="model">msr.trade.deal</field>
         <field name="arch" type="xml">
-            <form>
+            <form class="o_mpt_view">
                 <header>
                     <field name="state" invisible="1"/>
                     <field name="share_ids" invisible="1"/>
                     <field name="stage" widget="statusbar" statusbar_visible="purchase,sale,convert,ready,done"/>
                 </header>
                 <div class="alert alert-info mb-0" role="status" invisible="stage != 'purchase' or not id">
-                    Next: enter the sale in tab 2. The expected profit appears after that.
+                    Bought, not sold yet. The expected profit appears after the sale.
                 </div>
                 <div class="alert alert-info mb-0" role="status" invisible="stage not in ('sale', 'convert')">
-                    Next: convert <field name="balance_inr" class="fw-bold"/> to AED: add the amount and the rate in tab 3.
+                    <field name="balance_inr" class="fw-bold"/> is still to be converted to AED.
                     <span invisible="expected_known">Enter an expected rate to see the expected profit.</span>
                 </div>
                 <div class="alert alert-success mb-0" role="status" invisible="stage != 'ready'">
@@ -30,15 +30,35 @@
                     <widget name="web_ribbon" title="Cancelled" bg_color="text-bg-danger" invisible="state != 'cancel'"/>
                     <field name="currency_aed_id" invisible="1"/>
                     <field name="currency_inr_id" invisible="1"/>
-                    <div class="oe_title">
-                        <field name="name" class="text-muted"/>
-                        <h1><field name="title" placeholder="What is being traded?" readonly="state != 'open'"/></h1>
+                    <div class="o_mpt_head">
+                        <div class="oe_title">
+                            <field name="name"/>
+                            <h1><field name="title" placeholder="What is being traded?" readonly="state != 'open'"/></h1>
+                        </div>
+                        <field name="expected_known" invisible="1"/>
+                        <div class="o_mpt_figure" invisible="state != 'done'">
+                            <span>Profit</span>
+                            <field name="profit_aed"/>
+                        </div>
+                        <div class="o_mpt_figure" invisible="not expected_known">
+                            <span>Expected profit</span>
+                            <field name="expected_profit_aed"/>
+                        </div>
                     </div>
                     <!-- Not in the header: phones hide header buttons behind an icon. -->
-                    <div class="d-flex flex-wrap gap-2 mb-3" groups="msr_partner_trade.group_trade_manager">
-                        <button name="action_close" type="object" string="Close Trade" class="btn btn-primary"
+                    <div class="o_mpt_buttons" groups="msr_partner_trade.group_trade_manager">
+                        <!-- One main button: it takes the trade to the next stage. -->
+                        <button name="action_add_purchase" type="object" string="Next: Add Purchase" class="btn btn-primary"
+                                invisible="state != 'open' or purchase_aed"/>
+                        <button name="action_add_sale" type="object" string="Next: Enter Sale" class="btn btn-primary"
+                                invisible="stage != 'purchase' or not purchase_aed"/>
+                        <button name="action_add_conversion" type="object" string="Next: Convert to AED" class="btn btn-primary"
+                                invisible="stage not in ('sale', 'convert')"/>
+                        <button name="action_close" type="object" string="Next: Close Trade" class="btn btn-primary"
                                 invisible="stage != 'ready' or not id"
                                 confirm="Close this trade? The profit will be divided among the partners."/>
+                        <button name="action_add_sale" type="object" string="Add Another Sale" class="btn btn-secondary"
+                                invisible="stage not in ('sale', 'convert', 'ready')"/>
                         <button name="action_cancel" type="object" string="Cancel Trade" class="btn btn-secondary"
                                 invisible="state != 'open' or not id"
                                 confirm="Cancel this trade? It no longer counts in the cash, the shares or the dashboard. You can set it back to open later."/>
@@ -48,6 +68,11 @@
                         <button name="action_reopen" type="object" string="Set Back to Open" class="btn btn-secondary"
                                 invisible="state != 'cancel'"/>
                     </div>
+                    <div class="o_mpt_tiles">
+                        <div><span>Total cost</span><field name="cost_aed"/></div>
+                        <div><span>Received</span><field name="received_aed"/></div>
+                        <div invisible="state != 'open'"><span>Cash available</span><field name="available_cash_aed"/></div>
+                    </div>
                     <group>
                         <group>
                             <field name="date" readonly="state != 'open'"/>
@@ -55,13 +80,7 @@
                             <field name="company_id" groups="base.group_multi_company" readonly="state != 'open'"/>
                         </group>
                         <group>
-                            <field name="expected_known" invisible="1"/>
-                            <field name="cost_aed"/>
-                            <field name="received_aed"/>
                             <field name="expected_rate" invisible="state != 'open' or not sale_inr or balance_inr == 0"/>
-                            <field name="expected_profit_aed" class="fw-bold fs-3" invisible="not expected_known" decoration-success="expected_profit_aed &gt; 0" decoration-danger="expected_profit_aed &lt; 0"/>
-                            <field name="profit_aed" class="fw-bold fs-3" invisible="state != 'done'" decoration-success="profit_aed &gt; 0" decoration-danger="profit_aed &lt; 0"/>
-                            <field name="available_cash_aed" invisible="state != 'open'"/>
                         </group>
                     </group>
                     <notebook>
@@ -276,15 +295,54 @@
         </field>
     </record>
 
+    <record id="view_trade_line_form" model="ir.ui.view">
+        <field name="name">msr.trade.line.form</field>
+        <field name="model">msr.trade.line</field>
+        <field name="arch" type="xml">
+            <form class="o_mpt_view">
+                <sheet>
+                    <group>
+                        <field name="deal_id" invisible="1"/>
+                        <field name="line_type" invisible="1"/>
+                        <field name="currency_id" invisible="1"/>
+                        <field name="amount"/>
+                        <field name="date"/>
+                        <field name="name" required="line_type != 'sale'"/>
+                    </group>
+                </sheet>
+            </form>
+        </field>
+    </record>
+    <record id="view_trade_conversion_form" model="ir.ui.view">
+        <field name="name">msr.trade.conversion.form</field>
+        <field name="model">msr.trade.conversion</field>
+        <field name="arch" type="xml">
+            <form class="o_mpt_view">
+                <sheet>
+                    <group>
+                        <field name="deal_id" invisible="1"/>
+                        <field name="currency_inr_id" invisible="1"/>
+                        <field name="currency_aed_id" invisible="1"/>
+                        <field name="amount_inr"/>
+                        <field name="rate" placeholder="25.50"/>
+                        <field name="amount_aed"/>
+                        <field name="date"/>
+                        <field name="note"/>
+                    </group>
+                </sheet>
+            </form>
+        </field>
+    </record>
+
     <record id="view_trade_deal_tree" model="ir.ui.view">
         <field name="name">msr.trade.deal.tree</field>
         <field name="model">msr.trade.deal</field>
         <field name="arch" type="xml">
-            <tree>
+            <tree class="o_mpt_view">
                 <field name="currency_aed_id" column_invisible="1"/>
                 <field name="currency_inr_id" column_invisible="1"/>
-                <field name="name"/>
-                <field name="date"/>
+                <field name="name" width="130px"/>
+                <field name="date" width="115px"/>
                 <field name="title"/>
                 <!-- No totals here: cancelled trades are listed too. -->
                 <field name="cost_aed"/>
@@ -293,7 +351,7 @@
                 <field name="received_aed"/>
                 <field name="expected_known" column_invisible="1"/>
                 <field name="state" column_invisible="1"/>
-                <field name="expected_profit_aed" invisible="not expected_known"/>
+                <field name="expected_profit_aed" optional="hide" invisible="not expected_known"/>
                 <field name="profit_aed" sum="Total of closed trades" invisible="state != 'done'" decoration-success="profit_aed &gt; 0" decoration-danger="profit_aed &lt; 0"/>
                 <field name="stage" widget="badge" decoration-info="stage in ('purchase', 'sale', 'convert')" decoration-warning="stage == 'ready'" decoration-success="stage == 'done'" decoration-danger="stage == 'cancel'"/>
             </tree>
@@ -304,7 +362,7 @@
         <field name="name">msr.trade.deal.kanban</field>
         <field name="model">msr.trade.deal</field>
         <field name="arch" type="xml">
-            <kanban class="o_kanban_mobile">
+            <kanban class="o_mpt_view o_kanban_mobile">
                 <field name="currency_aed_id"/>
                 <field name="state"/>
                 <field name="expected_known"/>
@@ -368,7 +426,7 @@
         <field name="name">msr.trade.share.tree</field>
         <field name="model">msr.trade.share</field>
         <field name="arch" type="xml">
-            <tree create="0" edit="0" delete="0">
+            <tree class="o_mpt_view" create="0" edit="0" delete="0">
                 <field name="currency_aed_id" column_invisible="1"/>
                 <field name="date"/>
                 <field name="deal_id"/>
@@ -378,6 +436,29 @@
                 <field name="amount_aed" sum="Total"/>
                 <field name="state" widget="badge" decoration-info="state == 'open'" decoration-success="state == 'done'"/>
             </tree>
+        </field>
+    </record>
+    <record id="view_trade_share_kanban" model="ir.ui.view">
+        <field name="name">msr.trade.share.kanban</field>
+        <field name="model">msr.trade.share</field>
+        <field name="arch" type="xml">
+            <kanban class="o_mpt_view o_kanban_mobile" create="0">
+                <field name="currency_aed_id"/>
+                <field name="expected_known"/>
+                <templates>
+                    <t t-name="kanban-box">
+                        <div>
+                            <div class="d-flex justify-content-between">
+                                <strong><field name="partner_id"/></strong>
+                                <strong class="text-nowrap ms-2" invisible="state != 'done'"><field name="amount_aed"/></strong>
+                                <span class="text-nowrap ms-2 text-muted" invisible="not expected_known">expected <field name="expected_amount_aed"/></span>
+                            </div>
+                            <div class="text-muted"><field name="deal_id"/> · <field name="date"/></div>
+                            <div class="text-muted"><field name="percentage"/> % of the profit · <field name="state"/></div>
+                        </div>
+                    </t>
+                </templates>
+            </kanban>
         </field>
     </record>
     <record id="view_trade_share_pivot" model="ir.ui.view">
@@ -422,7 +503,7 @@
     <record id="action_trade_share" model="ir.actions.act_window">
         <field name="name">Partner Profit</field>
         <field name="res_model">msr.trade.share</field>
-        <field name="view_mode">pivot,graph,tree</field>
+        <field name="view_mode">tree,kanban,pivot,graph</field>
         <field name="context">{'search_default_done': 1}</field>
         <field name="help" type="html">
             <p class="o_view_nocontent_smiling_face">No closed trades yet</p>

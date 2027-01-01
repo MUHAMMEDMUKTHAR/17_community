@@ -21,7 +21,8 @@ class TradePartner(models.Model):
     company_id = fields.Many2one(
         'res.company', required=True, default=lambda self: self.env.company)
     currency_aed_id = fields.Many2one(
-        'res.currency', compute='_compute_currency_aed_id')
+        'res.currency', compute='_compute_currency_aed_id',
+        default=lambda self: self.env.ref('base.AED'))
     investment_ids = fields.One2many(
         'msr.trade.investment', 'partner_id', string='Investments')
     share_ids = fields.One2many(
@@ -54,6 +55,7 @@ class TradePartner(models.Model):
     open_trade_names = fields.Char(compute='_compute_open_trade_names')
     share_history = fields.Html(compute='_compute_share_history')
 
+    @api.depends('company_id')
     def _compute_currency_aed_id(self):
         self.currency_aed_id = self.env.ref('base.AED')
 

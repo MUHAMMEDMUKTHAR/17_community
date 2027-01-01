@@ -1,6 +1,6 @@
 {
     'name': 'Partner Trade Profit (Dubai - India)',
-    'version': '17.0.1.4.2',
+    'version': '17.0.1.5.0',
     'category': 'Sales',
     'summary': 'Partner investments, AED purchases, INR sales, currency '
                'conversion and profit sharing',
@@ -38,6 +38,7 @@ Works without the Accounting, Sales, Purchase or Inventory apps.
     'assets': {
         'web.assets_backend': [
             'msr_partner_trade/static/src/dashboard/*',
+            'msr_partner_trade/static/src/views/*',
         ],
     },
     'demo': ['demo/demo.xml'],

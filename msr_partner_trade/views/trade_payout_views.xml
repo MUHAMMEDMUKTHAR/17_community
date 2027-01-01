@@ -4,7 +4,7 @@
         <field name="name">msr.trade.payout.form</field>
         <field name="model">msr.trade.payout</field>
         <field name="arch" type="xml">
-            <form>
+            <form class="o_mpt_view">
                 <sheet>
                     <group>
                         <field name="is_inr" invisible="1"/>
@@ -27,7 +27,7 @@
         <field name="name">msr.trade.payout.tree</field>
         <field name="model">msr.trade.payout</field>
         <field name="arch" type="xml">
-            <tree>
+            <tree class="o_mpt_view">
                 <field name="currency_aed_id" column_invisible="1"/>
                 <field name="currency_id" column_invisible="1"/>
                 <field name="date"/>
@@ -43,7 +43,7 @@
         <field name="name">msr.trade.payout.kanban</field>
         <field name="model">msr.trade.payout</field>
         <field name="arch" type="xml">
-            <kanban class="o_kanban_mobile">
+            <kanban class="o_mpt_view o_kanban_mobile">
                                             <field name="currency_aed_id"/>
                                             <templates>
                                                 <t t-name="kanban-box">

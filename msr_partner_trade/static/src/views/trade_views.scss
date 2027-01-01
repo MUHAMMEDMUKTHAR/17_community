@@ -1,0 +1,195 @@
+// The forms and lists of Partner Trade, in the style of its dashboard.
+// Everything is scoped to .o_mpt_view, so other apps keep their look.
+
+.o_web_client:has(.o_mpt_view, .o_mpt_dash) {
+    .o_main_navbar {
+        --NavBar-entry-backgroundColor: #0b4848;
+        --NavBar-entry-backgroundColor--hover: #0f5c5c;
+        --NavBar-entry-backgroundColor--focus: #0f5c5c;
+        --NavBar-entry-backgroundColor--active: #0f5c5c;
+        background: #0b4848;
+        border-bottom-color: #0b4848;
+    }
+    .btn-outline-primary {
+        border-color: var(--mpt-deep);
+        color: var(--mpt-deep);
+
+        &:hover, &:focus, &:active { background-color: var(--mpt-deep); border-color: var(--mpt-deep); color: #fff; }
+    }
+    .o_breadcrumb a, .o_back_button, .o_control_panel a { color: var(--mpt-deep); }
+    .o_searchview { border-color: var(--mpt-line); }
+    .o_searchview_facet_label { background-color: var(--mpt-deep) !important; }
+
+    .btn-primary {
+        background-color: var(--mpt-deep);
+        border-color: var(--mpt-deep);
+        color: #fff;
+
+        &:hover, &:focus, &:active { background-color: #0b4848; border-color: #0b4848; color: #fff; }
+        &:focus-visible { box-shadow: 0 0 0 3px var(--mpt-gold); }
+    }
+    .modal-content { border-radius: 12px; }
+    .modal-header { background: var(--mpt-deep); color: #fff; }
+    .modal-header .btn-close { filter: invert(1) brightness(2); opacity: 1; }
+    .modal-header .modal-title, .modal-header .btn, .modal-header .oi { color: #fff; }
+}
+
+.o_mpt_view {
+    color: var(--mpt-ink);
+    font-variant-numeric: tabular-nums;
+
+    .o_content, .o_form_sheet_bg { background: var(--mpt-page) !important; }
+    .o_form_uri, .o_external_button { color: var(--mpt-deep); }
+    .badge { border-radius: 999px; padding: 4px 10px; font-weight: 600; }
+
+    // ---------------------------------------------------------------- forms
+    .o_form_statusbar { background: var(--mpt-page); border: 0; padding-block: 10px; }
+    .o_statusbar_status > .o_arrow_button.o_arrow_button_current:disabled {
+        background-color: var(--mpt-gold) !important;
+        border-color: var(--mpt-gold) !important;
+        color: #3d2e00 !important;
+
+        &:after { border-left-color: var(--mpt-gold) !important; }
+    }
+    .o_form_sheet_bg { border: 0; }
+    .o_form_sheet {
+        border: 0;
+        border-radius: 12px;
+        box-shadow: none;
+        max-width: 1160px;
+        margin-inline: auto;
+        padding-inline: 16px;
+    }
+    .o_form_sheet:has(> .o_mpt_head) { padding-top: 0; }
+    .alert {
+        max-width: 1160px;
+        margin: 0 auto 10px !important;
+        width: 100%;
+        border: 0;
+        border-radius: 12px;
+    }
+    .alert-info { background: #e3eeec; color: #0c4a4a; }
+
+    .o_mpt_head {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: flex-end;
+        justify-content: space-between;
+        gap: 12px 32px;
+        margin: 0 -16px;
+        padding: 20px 16px 52px;
+        color: #fff;
+        background: var(--mpt-deep);
+        border-radius: 12px 12px 0 0;
+
+        .oe_title { flex: 1 1 260px; min-width: 0; margin: 0; max-width: none; color: #cfe3e1; }
+        h1 { margin: 0; color: #fff; font-size: 1.75rem; font-weight: 700; line-height: 1.25; }
+        h1 .o_field_widget { width: 100%; }
+        .o_input, .o_field_widget, .o_field_widget input, .o_field_widget textarea { color: inherit; }
+        h1 .o_input {
+            background: transparent;
+            border-bottom: 1px solid rgba(255, 255, 255, 0.45);
+
+            &:focus { border-bottom-color: var(--mpt-gold); }
+            &::placeholder { color: #a9c9c6; }
+        }
+    }
+    .o_mpt_figure {
+        padding-inline-start: 12px;
+        border-inline-start: 3px solid var(--mpt-gold);
+
+        > span { display: block; color: #cfe3e1; }
+        .o_field_widget { margin: 0; font-size: 1.75rem; line-height: 1.15; font-weight: 700; white-space: nowrap; }
+    }
+    .o_mpt_buttons {
+        position: relative;
+        display: flex;
+        flex-wrap: wrap;
+        gap: 8px;
+        margin: -32px 0 16px;
+        padding: 10px;
+        background: #fff;
+        border-radius: 12px;
+        box-shadow: 0 4px 14px rgba(15, 60, 60, 0.14);
+
+        .btn { min-height: 44px; padding-inline: 16px; border-radius: 8px; font-weight: 600; }
+        .btn-secondary { background: #eaf2f1; border-color: #eaf2f1; color: #0c4a4a; }
+        .btn-secondary:hover { background: #d5e5e3; }
+    }
+    // No buttons to show (a new record, or a user who may only look).
+    .o_mpt_buttons:not(:has(.btn)) { visibility: hidden; margin-bottom: 0; padding-block: 0; height: 16px; }
+
+    .o_mpt_tiles {
+        display: grid;
+        grid-template-columns: repeat(2, 1fr);
+        gap: 8px;
+        margin: 0 0 16px;
+
+        > div { padding: 10px 14px; background: var(--mpt-page); border-radius: 10px; min-width: 0; }
+        > div > span:first-child { display: block; color: var(--mpt-soft); }
+        > div > .o_field_widget, > div > div { margin: 0; font-size: 1.125rem; font-weight: 700; }
+        .o_field_widget { margin: 0; width: auto; }
+    }
+
+    .o_form_label { color: var(--mpt-soft); font-weight: 500; }
+    .o_horizontal_separator { color: var(--mpt-ink); text-transform: none; font-size: 1.0625rem; font-weight: 700; border-color: var(--mpt-line); }
+    .o_field_widget .o_input:focus { border-color: var(--mpt-deep); }
+    .form-check-input:checked { background-color: var(--mpt-deep); border-color: var(--mpt-deep); }
+
+    .o_notebook {
+        .nav-tabs { border-bottom: 1px solid var(--mpt-line); flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; }
+        .nav-link {
+            min-height: 44px;
+            border: 0;
+            border-bottom: 3px solid transparent;
+            border-radius: 0;
+            background: none;
+            color: var(--mpt-soft);
+            white-space: nowrap;
+
+            &.active { color: var(--mpt-deep); font-weight: 700; border-bottom-color: var(--mpt-gold); }
+        }
+    }
+    .o_field_x2many_list_row_add a, .o_field_x2many .o-kanban-button-new { color: var(--mpt-deep); font-weight: 600; }
+
+    // ---------------------------------------------------------------- lists
+    .o_list_table {
+        thead, thead th { background: #fff; color: var(--mpt-soft); font-weight: 600; border-color: var(--mpt-line); }
+        tbody tr > td { border-color: var(--mpt-line); }
+        tfoot td { font-weight: 700; }
+    }
+    .o_kanban_record { border-radius: 12px !important; }
+
+    &.o_list_view .o_content { padding: 16px; }
+    &.o_list_view .o_list_renderer { background: #fff; border-radius: 12px; padding: 0 8px; height: auto; max-height: 100%; }
+    &.o_list_view .o_list_table {
+        thead th { height: 48px; vertical-align: middle; }
+        tbody tr.o_data_row > td { padding-block: 13px; }
+        tbody tr.o_data_row:hover > td { background: #f3f8f7; }
+        // Empty filler rows only add lines.
+        tbody tr:not(.o_data_row):not(.o_group_header) > td { border: 0; }
+    }
+
+    // --------------------------------------------------------------- cards
+    &.o_kanban_view .o_kanban_renderer { background: var(--mpt-page); padding: 12px 16px; gap: 10px; }
+    &.o_kanban_view .o_kanban_record { border: 0; margin: 0 !important; padding: 0; }
+    &.o_kanban_view .o_kanban_record > div {
+        width: 100%;
+        margin: 0;
+        padding: 14px 16px;
+        background: #fff;
+        border: 0;
+        border-radius: 12px;
+    }
+
+    @media (min-width: 768px) {
+        .o_form_sheet { padding-inline: 24px; }
+        .o_mpt_head { margin-inline: -24px; padding: 28px 24px 56px; h1 { font-size: 2.25rem; } }
+        .o_mpt_figure .o_field_widget { font-size: 2.25rem; }
+        .o_mpt_tiles { grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); }
+        .o_mpt_tiles > div > .o_field_widget, .o_mpt_tiles > div > div { font-size: 1.375rem; }
+    }
+}
+// A form in a pop-up already has the dialog around it.
+.modal .o_mpt_view .o_form_sheet { border-radius: 0; }
+.modal .o_mpt_view .o_form_sheet_bg, .modal .o_mpt_view .o_content { background: #fff !important; }

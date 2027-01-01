@@ -5,6 +5,11 @@
         <value eval="[ref('base.AED'), ref('base.INR')]"/>
         <value eval="{'active': True}"/>
     </function>
+    <!-- "AED 1,000.00" everywhere, as on the dashboard. -->
+    <function model="res.currency" name="write">
+        <value eval="[ref('base.AED')]"/>
+        <value eval="{'symbol': 'AED', 'position': 'before'}"/>
+    </function>
     <data noupdate="1">
         <record id="seq_trade_deal" model="ir.sequence">
             <field name="name">Trade</field>

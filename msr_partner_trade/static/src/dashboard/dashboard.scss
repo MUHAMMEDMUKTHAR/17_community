@@ -1,4 +1,4 @@
-.o_mpt_dash {
+.o_mpt_dash, .o_web_client {
     --mpt-deep: #0f5c5c;
     --mpt-gold: #f4c95d;
     --mpt-ink: #17292b;
@@ -6,7 +6,9 @@
     --mpt-line: #dfe7e6;
     --mpt-page: #f3f6f5;
     --mpt-bad: #b3361f;
+}
 
+.o_mpt_dash {
     flex: 1 1 auto;
     width: 100%;
     min-height: 0;

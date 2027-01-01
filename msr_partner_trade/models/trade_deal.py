@@ -30,10 +30,13 @@ class TradeDeal(models.Model):
         string='Status', compute='_compute_amounts', store=True)
     date_closed = fields.Date(readonly=True, copy=False)
     note = fields.Text()
+    # The default gives a new, unsaved trade its currency signs.
     currency_aed_id = fields.Many2one(
-        'res.currency', compute='_compute_currencies')
+        'res.currency', compute='_compute_currencies',
+        default=lambda self: self.env.ref('base.AED'))
     currency_inr_id = fields.Many2one(
-        'res.currency', compute='_compute_currencies')
+        'res.currency', compute='_compute_currencies',
+        default=lambda self: self.env.ref('base.INR'))
 
     purchase_line_ids = fields.One2many(
         'msr.trade.line', 'deal_id', string='Purchases',
@@ -105,6 +108,7 @@ class TradeDeal(models.Model):
         help='Investments + loans + AED received - costs of all trades - '
              'profit withdrawals - returned loans.')
 
+    @api.depends('company_id')
     def _compute_currencies(self):
         self.currency_aed_id = self.env.ref('base.AED')
         self.currency_inr_id = self.env.ref('base.INR')
@@ -324,6 +328,36 @@ class TradeDeal(models.Model):
             'state': 'done',
             'date_closed': fields.Date.context_today(self),
         })
+
+    def _line_action(self, title, model, view, context):
+        """Pop-up for the data that takes the trade to its next stage."""
+        self.ensure_one()
+        self._check_open()
+        return {
+            'type': 'ir.actions.act_window',
+            'name': title,
+            'res_model': model,
+            'views': [(self.env.ref('msr_partner_trade.%s' % view).id,
+                       'form')],
+            'target': 'new',
+            'context': dict(context, default_deal_id=self.id),
+        }
+
+    def action_add_purchase(self):
+        return self._line_action(
+            _('Add Purchase'), 'msr.trade.line', 'view_trade_line_form',
+            {'default_line_type': 'purchase'})
+
+    def action_add_sale(self):
+        return self._line_action(
+            _('Add Sale'), 'msr.trade.line', 'view_trade_line_form',
+            {'default_line_type': 'sale'})
+
+    def action_add_conversion(self):
+        return self._line_action(
+            _('Convert to AED'), 'msr.trade.conversion',
+            'view_trade_conversion_form',
+            {'default_amount_inr': self.balance_inr})
 
     def action_cancel(self):
         self._check_open()

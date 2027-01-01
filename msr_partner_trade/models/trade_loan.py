@@ -44,7 +44,8 @@ class TradeLoan(models.Model):
         string='INR per 1 AED', digits=(16, 4), tracking=True,
         help='Only for INR: the rate at which the rupees became dirhams.')
     currency_aed_id = fields.Many2one(
-        'res.currency', compute='_compute_currency_aed_id')
+        'res.currency', compute='_compute_currency_aed_id',
+        default=lambda self: self.env.ref('base.AED'))
     amount_aed = fields.Monetary(
         string='Borrowed (AED)', currency_field='currency_aed_id',
         compute='_compute_amount_aed', store=True)
@@ -72,6 +73,7 @@ class TradeLoan(models.Model):
          'The borrowed amount must be greater than zero.'),
     ]
 
+    @api.depends('company_id')
     def _compute_currency_aed_id(self):
         self.currency_aed_id = self.env.ref('base.AED')
 

@@ -585,3 +585,30 @@ class TestPartnerTrade(TransactionCase):
         self.assertEqual(deal.stage, 'ready')
         with self.assertRaises(ValidationError), self.cr.savepoint():
             deal.conversion_ids[0].amount_inr = 100001
+
+    def test_stage_buttons(self):
+        """Each Next button asks for what the next stage needs."""
+        deal = self.Deal.create({'title': 'Steps', 'date': '2026-02-01'})
+
+        def popup(action, **values):
+            action = getattr(deal, action)()
+            view = self.env['ir.ui.view'].browse(action['views'][0][0])
+            form = Form(self.env[action['res_model']].with_context(
+                **action['context']), view=view)
+            for name, value in values.items():
+                setattr(form, name, value)
+            form.save()
+
+        popup('action_add_purchase', name='Goods', amount=10000)
+        self.assertEqual(deal.stage, 'purchase')
+        popup('action_add_sale', amount=300000)
+        self.assertEqual(deal.stage, 'sale')
+        popup('action_add_conversion', amount_inr=100000, rate=25)
+        self.assertEqual(deal.stage, 'convert')
+        popup('action_add_conversion', rate=20)
+        self.assertEqual(deal.conversion_ids[-1].amount_inr, 200000)
+        self.assertEqual(deal.stage, 'ready')
+        deal.action_close()
+        self.assertEqual(deal.profit_aed, 4000)
+        with self.assertRaises(UserError):
+            deal.action_add_sale()

@@ -1,3 +1,11 @@
+## 17.0.1.5.0 - 2027-01-01
+### Added
+- One Next button in the trade that asks for the purchase, the sale or the
+  conversion and takes the trade to its next stage
+### Changed
+- Forms, lists and cards follow the design of the dashboard
+- The dirham is shown as "AED 1,000.00" in this database
+
 ## 17.0.1.4.2 - 2027-01-01
 ### Changed
 - The amount of a conversion can be entered again, to convert in parts. It

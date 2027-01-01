@@ -4,10 +4,8 @@
         <field name="name">msr.trade.loan.form</field>
         <field name="model">msr.trade.loan</field>
         <field name="arch" type="xml">
-            <form>
+            <form class="o_mpt_view">
                 <header>
-                    <button name="action_repay" type="object" string="Return Money" class="oe_highlight"
-                            invisible="not id or state == 'repaid'" groups="msr_partner_trade.group_trade_manager"/>
                     <field name="state" widget="statusbar"/>
                 </header>
                 <sheet>
@@ -15,8 +13,23 @@
                     <field name="is_overdue" invisible="1"/>
                     <field name="is_inr" invisible="1"/>
                     <field name="currency_aed_id" invisible="1"/>
-                    <div class="oe_title">
-                        <h1><field name="name"/></h1>
+                    <div class="o_mpt_head">
+                        <div class="oe_title">
+                            <field name="name"/>
+                            <h1><field name="lender" readonly="1" invisible="not id"/><span invisible="id">New loan</span></h1>
+                        </div>
+                        <div class="o_mpt_figure" invisible="not id">
+                            <span>Still to return</span>
+                            <field name="balance"/>
+                        </div>
+                    </div>
+                    <div class="o_mpt_buttons" invisible="not id or state == 'repaid'" groups="msr_partner_trade.group_trade_manager">
+                        <button name="action_repay" type="object" string="Return Money" class="btn btn-primary"/>
+                    </div>
+                    <div class="o_mpt_tiles" invisible="not id">
+                        <div><span>Borrowed</span><field name="amount" readonly="1"/></div>
+                        <div><span>Returned</span><field name="repaid"/></div>
+                        <div invisible="not date_repaid"><span>Fully returned on</span><field name="date_repaid"/></div>
                     </div>
                     <group>
                         <group string="From">
@@ -36,9 +49,6 @@
                             <field name="amount_aed" invisible="not is_inr"/>
                             <field name="date"/>
                             <field name="due_date"/>
-                            <field name="repaid" invisible="not id"/>
-                            <field name="balance" class="fw-bold" invisible="not id"/>
-                            <field name="date_repaid" invisible="not date_repaid"/>
                         </group>
                     </group>
                     <notebook>
@@ -97,7 +107,7 @@
         <field name="name">msr.trade.loan.repayment.form</field>
         <field name="model">msr.trade.loan.repayment</field>
         <field name="arch" type="xml">
-            <form>
+            <form class="o_mpt_view">
                 <sheet>
                     <group>
                         <field name="currency_id" invisible="1"/>
@@ -117,18 +127,18 @@
         <field name="name">msr.trade.loan.tree</field>
         <field name="model">msr.trade.loan</field>
         <field name="arch" type="xml">
-            <tree decoration-danger="is_overdue" decoration-muted="state == 'repaid'">
+            <tree class="o_mpt_view" decoration-danger="is_overdue" decoration-muted="state == 'repaid'">
                 <field name="currency_id" column_invisible="1"/>
                 <field name="currency_aed_id" column_invisible="1"/>
                 <field name="is_overdue" column_invisible="1"/>
-                <field name="name" optional="show"/>
+                <field name="name" optional="hide"/>
                 <field name="date"/>
                 <field name="lender"/>
                 <field name="care_of_partner_id"/>
                 <field name="amount"/>
                 <field name="repaid"/>
                 <field name="balance"/>
-                <field name="balance_aed" sum="Total"/>
+                <field name="balance_aed" sum="Total" optional="hide"/>
                 <field name="due_date"/>
                 <field name="date_repaid"/>
                 <field name="state" widget="badge" decoration-warning="state == 'open'" decoration-info="state == 'partial'" decoration-success="state == 'repaid'"/>
@@ -139,7 +149,7 @@
         <field name="name">msr.trade.loan.kanban</field>
         <field name="model">msr.trade.loan</field>
         <field name="arch" type="xml">
-            <kanban class="o_kanban_mobile">
+            <kanban class="o_mpt_view o_kanban_mobile">
                 <field name="currency_id"/>
                 <field name="state"/>
                 <field name="is_overdue"/>

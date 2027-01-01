@@ -4,7 +4,7 @@
         <field name="name">msr.trade.partner.exit.form</field>
         <field name="model">msr.trade.partner.exit</field>
         <field name="arch" type="xml">
-            <form>
+            <form class="o_mpt_view">
                 <field name="currency_aed_id" invisible="1"/>
                 <field name="care_of_count" invisible="1"/>
                 <div class="alert alert-warning" role="alert" invisible="not open_deal_ids">
@@ -40,7 +40,7 @@
         <field name="name">msr.trade.investment.form</field>
         <field name="model">msr.trade.investment</field>
         <field name="arch" type="xml">
-            <form>
+            <form class="o_mpt_view">
                 <sheet>
                     <p class="text-muted">The new share % applies to trades bought on or after this date. Older trades keep their share.</p>
                     <group>
