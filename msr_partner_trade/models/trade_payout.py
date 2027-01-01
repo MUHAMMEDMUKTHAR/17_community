@@ -66,6 +66,10 @@ class TradePayout(models.Model):
             sign = -1 if payout.payout_type == 'loss' else 1
             payout.amount_aed = aed.round(amount) * sign
 
+    @api.onchange('rate')
+    def _onchange_rate(self):
+        return self.env['msr.trade.conversion']._rate_warning(self.rate)
+
     @api.constrains('currency_id', 'rate', 'payout_type')
     def _check_currency(self):
         aed = self.env.ref('base.AED')

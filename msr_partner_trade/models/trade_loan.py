@@ -154,6 +154,10 @@ class TradeLoan(models.Model):
                     "Enter the lender's name and the partner through whom "
                     "the money was borrowed (Care Of)."))
 
+    @api.onchange('rate')
+    def _onchange_rate(self):
+        return self.env['msr.trade.conversion']._rate_warning(self.rate)
+
     @api.constrains('currency_id', 'rate')
     def _check_currency(self):
         aed = self.env.ref('base.AED')
@@ -268,6 +272,10 @@ class TradeLoanRepayment(models.Model):
             if line.is_inr:
                 amount = amount / line.rate if line.rate > 0 else 0.0
             line.amount_aed = aed.round(amount)
+
+    @api.onchange('rate')
+    def _onchange_rate(self):
+        return self.env['msr.trade.conversion']._rate_warning(self.rate)
 
     @api.constrains('amount', 'date', 'rate', 'loan_id')
     def _check_loan(self):

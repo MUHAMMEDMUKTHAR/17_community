@@ -314,6 +314,10 @@ class TradeInvestment(models.Model):
             sign = -1 if line.move_type == 'out' else 1
             line.signed_amount_aed = aed.round(amount) * sign
 
+    @api.onchange('rate')
+    def _onchange_rate(self):
+        return self.env['msr.trade.conversion']._rate_warning(self.rate)
+
     @api.constrains('currency_id', 'rate')
     def _check_rate(self):
         allowed = self.env.ref('base.AED') + self.env.ref('base.INR')

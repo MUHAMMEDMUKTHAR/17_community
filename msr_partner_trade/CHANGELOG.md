@@ -1,3 +1,8 @@
+## 17.0.1.8.0 - 2027-01-02
+### Added
+- A warning when a rate is more than 15% away from the last one (or, before
+  the first conversion, outside 15 to 40). The rate can still be saved
+
 ## 17.0.1.7.1 - 2027-01-02
 ### Fixed
 - Users without an email address could not save changes

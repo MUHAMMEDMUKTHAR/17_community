@@ -719,3 +719,16 @@ class TestPartnerTrade(TransactionCase):
         deal.invalidate_recordset()
         deal.purchase_line_ids.invalidate_recordset()
         self.assertEqual(deal.purchase_line_ids.amount, 100.56)
+
+    def test_rate_warning(self):
+        warn = self.env['msr.trade.conversion']._rate_warning
+        self.assertFalse(warn(0) or warn(25.5))
+        self.assertIn('around 25', warn(2550)['warning']['message'])
+        self._deal(rate=24)
+        self.assertFalse(warn(24) or warn(26))
+        for rate in (2550, 2.55, 0.04, 30):
+            self.assertIn('24.00', warn(rate)['warning']['message'])
+        for model in ('conversion', 'investment', 'payout', 'loan',
+                      'loan.repayment'):
+            record = self.env['msr.trade.' + model].new({'rate': 2550})
+            self.assertTrue(record._onchange_rate())

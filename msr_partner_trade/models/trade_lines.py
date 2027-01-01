@@ -104,6 +104,37 @@ class TradeConversion(models.Model):
     def _log_name(self):
         return _('Conversion')
 
+    @api.model
+    def _rate_warning(self, rate):
+        """A rate far from the last one is most likely a typing mistake.
+
+        It only warns: the rate can still be saved.
+        """
+        if not rate:
+            return None
+        last = self.search(
+            [('company_id', '=', self.env.company.id)],
+            order='date desc, id desc', limit=1).rate
+        if last:
+            if abs(rate - last) <= last * 0.15:
+                return None
+            message = _(
+                'You entered %(rate)s rupees for 1 AED. The last rate used '
+                'was %(last)s. Check it before you save.',
+                rate=f'{rate:,.2f}', last=f'{last:,.2f}')
+        else:
+            if 15 <= rate <= 40:
+                return None
+            message = _(
+                'You entered %(rate)s rupees for 1 AED. It is usually around '
+                '25. Check it before you save.', rate=f'{rate:,.2f}')
+        return {'warning': {
+            'title': _('Is this rate right?'), 'message': message}}
+
+    @api.onchange('rate')
+    def _onchange_rate(self):
+        return self.env['msr.trade.conversion']._rate_warning(self.rate)
+
     @api.depends('amount_inr', 'rate')
     def _compute_amount_aed(self):
         aed = self.env.ref('base.AED')
