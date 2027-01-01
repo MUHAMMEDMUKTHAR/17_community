@@ -1,0 +1,974 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo><record id="view_trade_deal_form" model="ir.ui.view">
+        <field name="name">msr.trade.deal.form</field>
+        <field name="model">x_trade_deal</field>
+        <field name="arch" type="xml">
+            <form class="o_mpt_view">
+                <header>
+                    <field name="x_state" invisible="1"/>
+                    <field name="x_share_ids" invisible="1"/>
+                    <field name="x_stage" widget="statusbar" statusbar_visible="purchase,sale,convert,ready,done"/>
+                </header>
+                <div class="alert alert-info mb-0" role="status" invisible="x_stage != 'purchase' or not id">
+                    Bought, not sold yet. The expected profit appears after the sale.
+                </div>
+                <div class="alert alert-info mb-0" role="status" invisible="x_stage not in ('sale', 'convert') or x_expected_known">
+                    Enter an expected rate to see the expected profit.
+                </div>
+                <div class="alert alert-success mb-0" role="status" invisible="x_stage != 'ready'">
+                    Everything sold so far is converted. If all goods are sold, close the trade. The profit is then divided among the partners.
+                </div>
+                <div class="alert alert-warning mb-0" role="alert" invisible="x_state != 'open' or x_available_cash_aed &gt;= 0">
+                    More AED is used than is available: <field name="x_available_cash_aed" class="fw-bold"/>. If the money was borrowed, record it under Loans.
+                </div>
+                <div class="alert alert-warning mb-0" role="alert" invisible="not id or x_state != 'open' or x_share_ids">
+                    No partner has an investment on or before the purchase date, so the profit cannot be shared.
+                </div>
+                <sheet>
+                    <widget name="web_ribbon" title="Cancelled" bg_color="text-bg-danger" invisible="x_state != 'cancel'"/>
+                    <field name="x_currency_aed_id" invisible="1"/>
+                    <field name="x_currency_inr_id" invisible="1"/>
+                    <div class="o_mpt_head">
+                        <div class="oe_title">
+                            <field name="x_ref" readonly="1"/>
+                            <h1><field name="x_title" placeholder="What is being traded?" readonly="x_state != 'open'"/></h1>
+                        </div>
+                        <field name="x_expected_known" invisible="1"/>
+                        <div class="o_mpt_figure" invisible="x_state != 'done'">
+                            <span>Profit</span>
+                            <field name="x_profit_aed"/>
+                        </div>
+                        <div class="o_mpt_figure" invisible="not x_expected_known">
+                            <span>Expected profit</span>
+                            <field name="x_expected_profit_aed"/>
+                        </div>
+                    </div>
+                    
+                    <div class="o_mpt_buttons" groups="partner_trade_online.group_trade_manager">
+                        
+                        <button name="%(btn_deal_action_add_purchase)d" type="action" string="Next: Add Purchase" class="btn btn-primary" invisible="x_state != 'open' or x_purchase_aed"/>
+                        <button name="%(btn_deal_action_add_sale)d" type="action" string="Next: Enter Sale" class="btn btn-primary" invisible="x_stage != 'purchase' or not x_purchase_aed"/>
+                        <button name="%(btn_deal_action_add_conversion)d" type="action" string="Next: Convert to AED" class="btn btn-primary" invisible="x_stage not in ('sale', 'convert')"/>
+                        <button name="%(btn_deal_action_close)d" type="action" string="Next: Close Trade" class="btn btn-primary" invisible="x_stage != 'ready' or not id" confirm="Close this trade? The profit will be divided among the partners."/>
+                        <button name="%(btn_deal_action_add_sale)d" type="action" string="Add Another Sale" class="btn btn-secondary" invisible="x_stage not in ('sale', 'convert', 'ready')"/>
+                        <button name="%(btn_deal_action_cancel)d" type="action" string="Cancel Trade" class="btn btn-secondary" invisible="x_state != 'open' or not id" confirm="Cancel this trade? It no longer counts in the cash, the shares or the dashboard. You can set it back to open later."/>
+                        <button name="%(btn_deal_action_reopen)d" type="action" string="Reopen" class="btn btn-secondary" invisible="x_state != 'done'" confirm="Reopen this trade? The partner shares will be recalculated from the current investments."/>
+                        <button name="%(btn_deal_action_reopen)d" type="action" string="Set Back to Open" class="btn btn-secondary" invisible="x_state != 'cancel'"/>
+                    </div>
+                    <div class="o_mpt_tiles">
+                        <div><span>Total cost</span><field name="x_cost_aed"/></div>
+                        <div><span>Received</span><field name="x_received_aed"/></div>
+                        <div class="o_mpt_tile_due" invisible="x_state != 'open' or x_balance_inr &lt;= 0"><span>Still to convert</span><field name="x_balance_inr"/></div>
+                        <div invisible="not x_converted_inr"><span>Converted</span><field name="x_converted_inr"/></div>
+                        <div invisible="x_state != 'open'"><span>Cash available</span><field name="x_available_cash_aed"/></div>
+                    </div>
+                    <group>
+                        <group>
+                            <field name="x_date" readonly="x_state != 'open'"/>
+                            <field name="x_date_closed" invisible="not x_date_closed"/>
+                            </group>
+                        <group>
+                            <field name="x_expected_rate" invisible="x_state != 'open' or not x_sale_inr or x_balance_inr == 0" options="{'digits': [16, 4]}"/>
+                        </group>
+                    </group>
+                    <notebook>
+                        <page string="1. Purchase (AED)" name="purchase">
+                            <group>
+                                <group string="Purchases">
+                                    <field name="x_purchase_line_ids" nolabel="1" mode="list,kanban" readonly="x_state != 'open'" colspan="2" context="{'default_x_line_type': 'purchase'}">
+                                        <list editable="bottom">
+                                            <field name="x_date"/>
+                                            <field name="x_name" required="1"/>
+                                            <field name="x_currency_id" column_invisible="1"/>
+                                            <field name="x_line_type" column_invisible="1"/>
+                                            <field name="x_amount" sum="Total"/>
+                                        </list>
+                                        <kanban class="o_kanban_mobile">
+                                            <field name="x_currency_id"/>
+                                            <templates>
+                                                <t t-name="card">
+                                                    <div class="w-100">
+                                                        <div class="d-flex justify-content-between">
+                                                            <strong><field name="x_name"/></strong>
+                                                            <strong class="text-nowrap ms-2"><field name="x_amount"/></strong>
+                                                        </div>
+                                                        <div class="text-muted"><field name="x_date"/></div>
+                                                    </div>
+                                                </t>
+                                            </templates>
+                                        </kanban>
+                                        <form>
+                                            <group>
+                                                <field name="x_currency_id" invisible="1"/>
+                                                <field name="x_line_type" invisible="1"/>
+                                                <field name="x_name" required="1"/>
+                                                <field name="x_date"/>
+                                                <field name="x_amount"/>
+                                            </group>
+                                        </form>
+                                    </field>
+                                </group>
+                                <group string="Purchase Expenses">
+                                    <field name="x_purchase_expense_ids" nolabel="1" mode="list,kanban" readonly="x_state != 'open'" colspan="2" context="{'default_x_line_type': 'purchase_expense'}">
+                                        <list editable="bottom">
+                                            <field name="x_date"/>
+                                            <field name="x_name" required="1"/>
+                                            <field name="x_currency_id" column_invisible="1"/>
+                                            <field name="x_line_type" column_invisible="1"/>
+                                            <field name="x_amount" sum="Total"/>
+                                        </list>
+                                        <kanban class="o_kanban_mobile">
+                                            <field name="x_currency_id"/>
+                                            <templates>
+                                                <t t-name="card">
+                                                    <div class="w-100">
+                                                        <div class="d-flex justify-content-between">
+                                                            <strong><field name="x_name"/></strong>
+                                                            <strong class="text-nowrap ms-2"><field name="x_amount"/></strong>
+                                                        </div>
+                                                        <div class="text-muted"><field name="x_date"/></div>
+                                                    </div>
+                                                </t>
+                                            </templates>
+                                        </kanban>
+                                        <form>
+                                            <group>
+                                                <field name="x_currency_id" invisible="1"/>
+                                                <field name="x_line_type" invisible="1"/>
+                                                <field name="x_name" required="1"/>
+                                                <field name="x_date"/>
+                                                <field name="x_amount"/>
+                                            </group>
+                                        </form>
+                                    </field>
+                                </group>
+                            </group>
+                            <group class="oe_subtotal_footer">
+                                <field name="x_purchase_aed"/>
+                                <field name="x_purchase_expense_aed"/>
+                                <field name="x_cost_aed" class="oe_subtotal_footer_separator"/>
+                            </group>
+                        </page>
+                        <page string="2. Sale (INR)" name="sale">
+                            <group>
+                                <group string="Sales">
+                                    <field name="x_sale_line_ids" nolabel="1" mode="list,kanban" readonly="x_state != 'open'" colspan="2" context="{'default_x_line_type': 'sale'}">
+                                        <list editable="bottom">
+                                            <field name="x_date"/>
+                                            <field name="x_name" placeholder="Optional"/>
+                                            <field name="x_currency_id" column_invisible="1"/>
+                                            <field name="x_line_type" column_invisible="1"/>
+                                            <field name="x_amount" sum="Total"/>
+                                        </list>
+                                        <kanban class="o_kanban_mobile">
+                                            <field name="x_currency_id"/>
+                                            <templates>
+                                                <t t-name="card">
+                                                    <div class="w-100">
+                                                        <div class="d-flex justify-content-between">
+                                                            <strong><field name="x_date"/></strong>
+                                                            <strong class="text-nowrap ms-2"><field name="x_amount"/></strong>
+                                                        </div>
+                                                        <div class="text-muted"><field name="x_name"/></div>
+                                                    </div>
+                                                </t>
+                                            </templates>
+                                        </kanban>
+                                        <form>
+                                            <group>
+                                                <field name="x_currency_id" invisible="1"/>
+                                                <field name="x_line_type" invisible="1"/>
+                                                <field name="x_date"/>
+                                                <field name="x_amount"/>
+                                                <field name="x_name" placeholder="Optional"/>
+                                            </group>
+                                        </form>
+                                    </field>
+                                </group>
+                                <group string="Sale Expenses">
+                                    <field name="x_sale_expense_ids" nolabel="1" mode="list,kanban" readonly="x_state != 'open'" colspan="2" context="{'default_x_line_type': 'sale_expense'}">
+                                        <list editable="bottom">
+                                            <field name="x_date"/>
+                                            <field name="x_name" required="1"/>
+                                            <field name="x_currency_id" column_invisible="1"/>
+                                            <field name="x_line_type" column_invisible="1"/>
+                                            <field name="x_amount" sum="Total"/>
+                                        </list>
+                                        <kanban class="o_kanban_mobile">
+                                            <field name="x_currency_id"/>
+                                            <templates>
+                                                <t t-name="card">
+                                                    <div class="w-100">
+                                                        <div class="d-flex justify-content-between">
+                                                            <strong><field name="x_name"/></strong>
+                                                            <strong class="text-nowrap ms-2"><field name="x_amount"/></strong>
+                                                        </div>
+                                                        <div class="text-muted"><field name="x_date"/></div>
+                                                    </div>
+                                                </t>
+                                            </templates>
+                                        </kanban>
+                                        <form>
+                                            <group>
+                                                <field name="x_currency_id" invisible="1"/>
+                                                <field name="x_line_type" invisible="1"/>
+                                                <field name="x_name" required="1"/>
+                                                <field name="x_date"/>
+                                                <field name="x_amount"/>
+                                            </group>
+                                        </form>
+                                    </field>
+                                </group>
+                            </group>
+                            <group class="oe_subtotal_footer">
+                                <field name="x_sale_inr"/>
+                                <field name="x_sale_expense_inr"/>
+                                <field name="x_net_sale_inr" class="oe_subtotal_footer_separator"/>
+                            </group>
+                        </page>
+                        <page string="3. Convert to AED" name="conversion">
+                            <field name="x_conversion_ids" mode="list,kanban" readonly="x_state != 'open'" context="{'default_x_amount_inr': x_balance_inr}">
+                                <list editable="bottom">
+                                    <field name="x_currency_inr_id" column_invisible="1"/>
+                                    <field name="x_currency_aed_id" column_invisible="1"/>
+                                    <field name="x_date"/>
+                                    <field name="x_amount_inr" sum="Total INR"/>
+                                    <field name="x_rate" options="{'digits': [16, 4]}"/>
+                                    <field name="x_amount_aed" sum="Total AED"/>
+                                    <field name="x_note" optional="show"/>
+                                </list>
+                                <kanban class="o_kanban_mobile">
+                                            <field name="x_currency_inr_id"/><field name="x_currency_aed_id"/>
+                                            <templates>
+                                                <t t-name="card">
+                                                    <div class="w-100">
+                                                        <div class="d-flex justify-content-between">
+                                                            <strong><field name="x_amount_inr"/></strong>
+                                                            <strong class="text-nowrap ms-2"><field name="x_amount_aed"/></strong>
+                                                        </div>
+                                                        <div class="text-muted"><field name="x_date"/> · <field name="x_rate" options="{'digits': [16, 4]}"/> INR per AED</div>
+                                                    </div>
+                                                </t>
+                                            </templates>
+                                        </kanban>
+                                <form>
+                                    <group>
+                                        <field name="x_currency_inr_id" invisible="1"/>
+                                        <field name="x_currency_aed_id" invisible="1"/>
+                                        <field name="x_date"/>
+                                        <field name="x_amount_inr"/>
+                                        <field name="x_rate" options="{'digits': [16, 4]}"/>
+                                        <field name="x_amount_aed"/>
+                                        <field name="x_note"/>
+                                    </group>
+                                </form>
+                            </field>
+                            <group class="oe_subtotal_footer">
+                                <field name="x_net_sale_inr"/>
+                                <field name="x_converted_inr"/>
+                                <field name="x_balance_inr" class="oe_subtotal_footer_separator"/>
+                            </group>
+                        </page>
+                        <page string="Notes" name="notes">
+                            <field name="x_note"/>
+                        </page>
+                    </notebook>
+                </sheet>
+                <chatter/>
+            </form>
+        </field>
+    </record>
+
+    <record id="view_trade_line_form" model="ir.ui.view">
+        <field name="name">msr.trade.line.form</field>
+        <field name="model">x_trade_line</field>
+        <field name="arch" type="xml">
+            <form class="o_mpt_view">
+                <sheet>
+                    <group>
+                        <field name="x_deal_id" invisible="1"/>
+                        <field name="x_line_type" invisible="1"/>
+                        <field name="x_currency_id" invisible="1"/>
+                        <field name="x_amount"/>
+                        <field name="x_date"/>
+                        <field name="x_name" required="x_line_type != 'sale'"/>
+                    </group>
+                </sheet>
+            </form>
+        </field>
+    </record>
+    <record id="view_trade_conversion_form" model="ir.ui.view">
+        <field name="name">msr.trade.conversion.form</field>
+        <field name="model">x_trade_conversion</field>
+        <field name="arch" type="xml">
+            <form class="o_mpt_view">
+                <sheet>
+                    <group>
+                        <field name="x_deal_id" invisible="1"/>
+                        <field name="x_currency_inr_id" invisible="1"/>
+                        <field name="x_currency_aed_id" invisible="1"/>
+                        <field name="x_amount_inr"/>
+                        <field name="x_rate" placeholder="25.50" options="{'digits': [16, 4]}"/>
+                        <field name="x_amount_aed"/>
+                        <field name="x_date"/>
+                        <field name="x_note"/>
+                    </group>
+                </sheet>
+            </form>
+        </field>
+    </record>
+
+    <record id="view_trade_deal_list" model="ir.ui.view">
+        <field name="name">msr.trade.deal.list</field>
+        <field name="model">x_trade_deal</field>
+        <field name="arch" type="xml">
+            <list class="o_mpt_view">
+                <field name="x_currency_aed_id" column_invisible="1"/>
+                <field name="x_currency_inr_id" column_invisible="1"/>
+                <field name="x_ref" width="130px" readonly="1"/>
+                <field name="x_date" width="115px"/>
+                <field name="x_title"/>
+                
+                <field name="x_cost_aed"/>
+                <field name="x_net_sale_inr"/>
+                <field name="x_balance_inr" optional="show" invisible="x_state != 'open' or x_balance_inr &lt;= 0"/>
+                <field name="x_received_aed"/>
+                <field name="x_expected_known" column_invisible="1"/>
+                <field name="x_state" column_invisible="1"/>
+                <field name="x_expected_profit_aed" optional="hide" invisible="not x_expected_known"/>
+                <field name="x_profit_aed" sum="Total of closed trades" invisible="x_state != 'done'" decoration-success="x_profit_aed &gt; 0" decoration-danger="x_profit_aed &lt; 0"/>
+                <field name="x_stage" widget="badge" decoration-info="x_stage in ('purchase', 'sale', 'convert')" decoration-warning="x_stage == 'ready'" decoration-success="x_stage == 'done'" decoration-danger="x_stage == 'cancel'"/>
+            </list>
+        </field>
+    </record>
+
+    <record id="view_trade_deal_kanban" model="ir.ui.view">
+        <field name="name">msr.trade.deal.kanban</field>
+        <field name="model">x_trade_deal</field>
+        <field name="arch" type="xml">
+            <kanban class="o_mpt_view o_kanban_mobile">
+                <field name="x_currency_aed_id"/>
+                <field name="x_currency_inr_id"/>
+                <field name="x_state"/>
+                <field name="x_expected_known"/>
+                <templates>
+                    <t t-name="card">
+                        <div class="w-100">
+                            <div class="d-flex justify-content-between">
+                                <strong><field name="x_title"/></strong>
+                                <field name="x_stage" widget="label_selection" options="{'classes': {'purchase': 'info', 'sale': 'info', 'convert': 'info', 'ready': 'warning', 'done': 'success', 'cancel': 'danger'}}"/>
+                            </div>
+                            <div class="d-flex justify-content-between mt-2">
+                                <span><field name="x_ref" readonly="1"/> · <field name="x_date"/></span>
+                                <span class="text-nowrap">
+                                    <strong invisible="x_state != 'done'"><field name="x_profit_aed" widget="monetary"/></strong>
+                                    <span class="text-muted" invisible="not x_expected_known">expected <field name="x_expected_profit_aed" widget="monetary"/></span>
+                                </span>
+                            </div>
+                            <div class="d-flex justify-content-between mt-1" invisible="x_state != 'open' or x_balance_inr &lt;= 0">
+                                <span>Still to convert</span>
+                                <strong class="text-nowrap"><field name="x_balance_inr" widget="monetary"/></strong>
+                            </div>
+                        </div>
+                    </t>
+                </templates>
+            </kanban>
+        </field>
+    </record>
+
+    <record id="view_trade_deal_search" model="ir.ui.view">
+        <field name="name">msr.trade.deal.search</field>
+        <field name="model">x_trade_deal</field>
+        <field name="arch" type="xml">
+            <search>
+                <field name="x_title" string="Trade" filter_domain="['|', ('x_title', 'ilike', self), ('x_ref', 'ilike', self)]"/>
+                <field name="x_purchase_line_ids" string="Goods"/>
+                <filter name="not_cancelled" string="Not Cancelled" domain="[('x_state', '!=', 'cancel')]"/>
+                <separator/>
+                <filter name="open" string="Open" domain="[('x_state', '=', 'open')]"/>
+                <filter name="to_convert" string="Still to Convert" domain="[('x_state', '=', 'open'), ('x_balance_inr', '&gt;=', 0.01)]"/>
+                <filter name="ready" string="Ready to Close" domain="[('x_stage', '=', 'ready')]"/>
+                <filter name="done" string="Closed" domain="[('x_state', '=', 'done')]"/>
+                <filter name="cancel" string="Cancelled" domain="[('x_state', '=', 'cancel')]"/>
+                <separator/>
+                <filter name="date" string="Purchase Date" date="x_date"/>
+                <group>
+                    <filter name="group_stage" string="Status" context="{'group_by': 'x_stage'}"/>
+                    <filter name="group_month" string="Month" context="{'group_by': 'x_date:month'}"/>
+                </group>
+            </search>
+        </field>
+    </record>
+
+    <record id="view_trade_share_list" model="ir.ui.view">
+        <field name="name">msr.trade.share.list</field>
+        <field name="model">x_trade_share</field>
+        <field name="arch" type="xml">
+            <list class="o_mpt_view" create="0" edit="0" delete="0">
+                <field name="x_currency_aed_id" column_invisible="1"/>
+                <field name="x_date"/>
+                <field name="x_deal_id"/>
+                <field name="x_partner_id"/>
+                <field name="x_invested_aed"/>
+                <field name="x_percentage"/>
+                <field name="x_amount_aed" sum="Total"/>
+                <field name="x_state" widget="badge" decoration-info="x_state == 'open'" decoration-success="x_state == 'done'"/>
+            </list>
+        </field>
+    </record>
+    <record id="view_trade_share_kanban" model="ir.ui.view">
+        <field name="name">msr.trade.share.kanban</field>
+        <field name="model">x_trade_share</field>
+        <field name="arch" type="xml">
+            <kanban class="o_mpt_view o_kanban_mobile" create="0">
+                <field name="x_currency_aed_id"/>
+                <field name="x_expected_known"/>
+                <templates>
+                    <t t-name="card">
+                        <div>
+                            <div class="d-flex justify-content-between">
+                                <strong><field name="x_partner_id"/></strong>
+                                <strong class="text-nowrap ms-2" invisible="x_state != 'done'"><field name="x_amount_aed"/></strong>
+                                <span class="text-nowrap ms-2 text-muted" invisible="not x_expected_known">expected <field name="x_expected_amount_aed"/></span>
+                            </div>
+                            <div class="text-muted"><field name="x_deal_id"/> · <field name="x_date"/></div>
+                            <div class="text-muted"><field name="x_percentage"/> % of the profit · <field name="x_state"/></div>
+                        </div>
+                    </t>
+                </templates>
+            </kanban>
+        </field>
+    </record>
+    <record id="view_trade_share_pivot" model="ir.ui.view">
+        <field name="name">msr.trade.share.pivot</field>
+        <field name="model">x_trade_share</field>
+        <field name="arch" type="xml">
+            <pivot>
+                <field name="x_partner_id" type="row"/>
+                <field name="x_date" interval="month" type="col"/>
+                <field name="x_amount_aed" type="measure"/>
+            </pivot>
+        </field>
+    </record>
+    <record id="view_trade_share_graph" model="ir.ui.view">
+        <field name="name">msr.trade.share.graph</field>
+        <field name="model">x_trade_share</field>
+        <field name="arch" type="xml">
+            <graph type="bar">
+                <field name="x_partner_id"/>
+                <field name="x_amount_aed" type="measure"/>
+            </graph>
+        </field>
+    </record>
+    <record id="view_trade_share_search" model="ir.ui.view">
+        <field name="name">msr.trade.share.search</field>
+        <field name="model">x_trade_share</field>
+        <field name="arch" type="xml">
+            <search>
+                <field name="x_partner_id"/>
+                <field name="x_deal_id"/>
+                <filter name="done" string="Closed Trades" domain="[('x_state', '=', 'done')]"/>
+                <filter name="open" string="Open Trades" domain="[('x_state', '=', 'open')]"/>
+                <separator/>
+                <filter name="date" string="Purchase Date" date="x_date"/>
+                <group>
+                    <filter name="group_partner" string="Partner" context="{'group_by': 'x_partner_id'}"/>
+                    <filter name="group_deal" string="Trade" context="{'group_by': 'x_deal_id'}"/>
+                </group>
+            </search>
+        </field>
+    </record>
+    <record id="view_trade_partner_form" model="ir.ui.view">
+        <field name="name">msr.trade.partner.form</field>
+        <field name="model">x_trade_partner</field>
+        <field name="arch" type="xml">
+            <form class="o_mpt_view">
+                <div class="alert alert-info mb-0" role="status" invisible="not x_is_leaving">
+                    <strong>Leaving.</strong>
+                    <span invisible="not x_open_trade_names">Waiting for these trades to close: <field name="x_open_trade_names"/>.</span>
+                    <span invisible="x_open_trade_names">All trades are closed. Use Make Inactive to pay the rest.</span>
+                </div>
+                <sheet>
+                    <widget name="web_ribbon" title="Inactive" bg_color="text-bg-danger" invisible="x_active"/>
+                    <field name="x_active" invisible="1"/>
+                    <field name="x_is_leaving" invisible="1"/>
+                    <field name="x_currency_aed_id" invisible="1"/>
+                    <div class="o_mpt_head">
+                        <div class="oe_title">
+                            <h1><field name="x_name" placeholder="Partner name"/></h1>
+                        </div>
+                        <div class="o_mpt_figure" invisible="not id">
+                            <span>Profit to be paid</span>
+                            <field name="x_profit_balance_aed"/>
+                        </div>
+                    </div>
+                    
+                    <div class="o_mpt_buttons">
+                        <button name="%(btn_partner_action_withdraw_profit)d" type="action" string="Withdraw Profit" class="btn btn-primary" invisible="not id or not x_active or x_profit_balance_aed &lt;= 0" groups="partner_trade_online.group_trade_manager"/>
+                        <button name="%(btn_partner_action_add_investment)d" type="action" string="Add Investment" class="btn btn-secondary" invisible="not id or not x_active" groups="partner_trade_online.group_trade_manager"/>
+                        <button name="%(btn_partner_action_make_inactive)d" type="action" string="Make Inactive" class="btn btn-secondary" invisible="not id or not x_active" groups="partner_trade_online.group_trade_manager"/>
+                        <button name="%(btn_partner_toggle_active)d" type="action" string="Make Active" class="btn btn-secondary" invisible="x_active" groups="partner_trade_online.group_trade_manager"/>
+                    </div>
+                    <div class="o_mpt_tiles">
+                        <div><span>Invested</span><field name="x_invested_aed"/></div>
+                        <div><span>Share</span><div><field name="x_percentage" class="oe_inline"/> %</div></div>
+                        <div><span>Profit so far</span><field name="x_profit_closed_aed"/></div>
+                        <div><span>Taken</span><field name="x_profit_taken_aed"/></div>
+                    </div>
+                    <group>
+                        <group><field name="x_phone" widget="phone"/></group>
+                        <group><field name="x_email" widget="email"/></group>
+                        </group>
+                    <notebook>
+                        <page string="Investments" name="investments">
+                            <field name="x_investment_ids" mode="list,kanban">
+                                <list editable="bottom">
+                                    <field name="x_is_inr" column_invisible="1"/>
+                                    <field name="x_currency_aed_id" column_invisible="1"/>
+                                    <field name="x_date"/>
+                                    <field name="x_payout_id" column_invisible="1"/>
+                                    <field name="x_move_type"/>
+                                    <field name="x_currency_id" options="{'no_create': True, 'no_open': True}"/>
+                                    <field name="x_amount"/>
+                                    <field name="x_rate" invisible="not x_is_inr" required="x_is_inr" options="{'digits': [16, 4]}"/>
+                                    <field name="x_signed_amount_aed" sum="Total"/>
+                                    <field name="x_note"/>
+                                </list>
+                                <kanban class="o_kanban_mobile">
+                                            <field name="x_currency_aed_id"/>
+                                            <templates>
+                                                <t t-name="card">
+                                                    <div class="w-100">
+                                                        <div class="d-flex justify-content-between">
+                                                            <strong><field name="x_move_type"/></strong>
+                                                            <strong class="text-nowrap ms-2"><field name="x_signed_amount_aed"/></strong>
+                                                        </div>
+                                                        <div class="text-muted"><field name="x_date"/> <field name="x_note"/></div>
+                                                    </div>
+                                                </t>
+                                            </templates>
+                                        </kanban>
+                                <form>
+                                    <group>
+                                        <field name="x_is_inr" invisible="1"/>
+                                        <field name="x_currency_aed_id" invisible="1"/>
+                                        <field name="x_date"/>
+                                        <field name="x_move_type"/>
+                                        <field name="x_currency_id" options="{'no_create': True, 'no_open': True}"/>
+                                        <field name="x_amount"/>
+                                        <field name="x_rate" invisible="not x_is_inr" required="x_is_inr" options="{'digits': [16, 4]}"/>
+                                        <field name="x_signed_amount_aed"/>
+                                        <field name="x_note"/>
+                                    </group>
+                                </form>
+                            </field>
+                        </page>
+                        <page string="Profit Withdrawals" name="payouts">
+                            <field name="x_payout_ids" mode="list,kanban">
+                                <list editable="bottom">
+                                    <field name="x_is_inr" column_invisible="1"/>
+                                    <field name="x_currency_aed_id" column_invisible="1"/>
+                                    <field name="x_date"/>
+                                    <field name="x_payout_type"/>
+                                    <field name="x_currency_id" options="{'no_create': True, 'no_open': True}"/>
+                                    <field name="x_amount"/>
+                                    <field name="x_rate" invisible="not x_is_inr" required="x_is_inr" options="{'digits': [16, 4]}"/>
+                                    <field name="x_amount_aed" sum="Total"/>
+                                    <field name="x_note"/>
+                                </list>
+                                <kanban class="o_kanban_mobile">
+                                            <field name="x_currency_aed_id"/>
+                                            <templates>
+                                                <t t-name="card">
+                                                    <div class="w-100">
+                                                        <div class="d-flex justify-content-between">
+                                                            <strong><field name="x_payout_type"/></strong>
+                                                            <strong class="text-nowrap ms-2"><field name="x_amount_aed"/></strong>
+                                                        </div>
+                                                        <div class="text-muted"><field name="x_date"/> <field name="x_note"/></div>
+                                                    </div>
+                                                </t>
+                                            </templates>
+                                        </kanban>
+                                <form>
+                                    <group>
+                                        <field name="x_is_inr" invisible="1"/>
+                                        <field name="x_currency_aed_id" invisible="1"/>
+                                        <field name="x_payout_type" widget="radio" options="{'horizontal': true}"/>
+                                        <field name="x_date"/>
+                                        <field name="x_currency_id" options="{'no_create': True, 'no_open': True}"/>
+                                        <field name="x_amount"/>
+                                        <field name="x_rate" invisible="not x_is_inr" required="x_is_inr" options="{'digits': [16, 4]}"/>
+                                        <field name="x_amount_aed" invisible="not x_is_inr"/>
+                                        <field name="x_note"/>
+                                    </group>
+                                </form>
+                            </field>
+                        </page>
+                        <page string="Profit Shares" name="shares">
+                            <field name="x_share_ids" readonly="1" mode="list,kanban">
+                                <list>
+                                    <field name="x_currency_aed_id" column_invisible="1"/>
+                                    <field name="x_date"/>
+                                    <field name="x_deal_id"/>
+                                    <field name="x_percentage"/>
+                                    <field name="x_expected_known" column_invisible="1"/>
+                                    <field name="x_expected_amount_aed" invisible="not x_expected_known"/>
+                                    <field name="x_amount_aed" invisible="x_state != 'done'" sum="Total"/>
+                                    <field name="x_state" string="Status" widget="badge" decoration-info="x_state == 'open'" decoration-success="x_state == 'done'"/>
+                                </list>
+                                <kanban class="o_kanban_mobile">
+                                    <field name="x_currency_aed_id"/>
+                                    <field name="x_expected_known"/>
+                                    <templates>
+                                        <t t-name="card">
+                                            <div>
+                                                <div class="d-flex justify-content-between">
+                                                    <strong><field name="x_deal_id"/></strong>
+                                                    <strong class="text-nowrap ms-2" invisible="x_state != 'done'"><field name="x_amount_aed"/></strong>
+                                                    <span class="text-nowrap ms-2 text-muted" invisible="not x_expected_known">expected <field name="x_expected_amount_aed"/></span>
+                                                </div>
+                                                <div class="text-muted"><field name="x_date"/> · <field name="x_percentage"/> % · <field name="x_state"/></div>
+                                            </div>
+                                        </t>
+                                    </templates>
+                                </kanban>
+                            </field>
+                        </page>
+                        <page string="Share History" name="history">
+                            <p class="text-muted">The share % changes when anyone invests, withdraws or joins. A trade uses the % of its purchase date.</p>
+                            <field name="x_share_history" nolabel="1"/>
+                        </page>
+                        <page string="Notes" name="notes">
+                            <field name="x_note"/>
+                        </page>
+                    </notebook>
+                </sheet>
+                <chatter/>
+            </form>
+        </field>
+    </record>
+    <record id="view_trade_partner_list" model="ir.ui.view">
+        <field name="name">msr.trade.partner.list</field>
+        <field name="model">x_trade_partner</field>
+        <field name="arch" type="xml">
+            <list class="o_mpt_view">
+                <field name="x_currency_aed_id" column_invisible="1"/>
+                <field name="x_name"/>
+                <field name="x_is_leaving" optional="hide"/>
+                <field name="x_phone" optional="show"/>
+                <field name="x_invested_aed" sum="Total"/>
+                <field name="x_percentage"/>
+                <field name="x_profit_closed_aed" sum="Total"/>
+                <field name="x_profit_taken_aed" sum="Total"/>
+                <field name="x_profit_balance_aed" sum="Total" decoration-bf="1" decoration-danger="x_profit_balance_aed &lt; 0"/>
+            </list>
+        </field>
+    </record>
+    <record id="view_trade_partner_kanban" model="ir.ui.view">
+        <field name="name">msr.trade.partner.kanban</field>
+        <field name="model">x_trade_partner</field>
+        <field name="arch" type="xml">
+            <kanban class="o_mpt_view o_kanban_mobile">
+                <field name="x_currency_aed_id"/>
+                <field name="x_is_leaving"/>
+                <templates>
+                    <t t-name="card">
+                        <div class="w-100">
+                            <div class="d-flex justify-content-between mb-1">
+                                <strong class="fs-5"><field name="x_name"/></strong>
+                                <strong><field name="x_percentage"/> %</strong>
+                            </div>
+                            <div class="text-muted" invisible="not x_is_leaving">Leaving
+                            </div>
+                            <div class="d-flex justify-content-between"><span>Invested</span><field name="x_invested_aed"/></div>
+                            <div class="d-flex justify-content-between"><span>Profit</span><field name="x_profit_closed_aed"/></div>
+                            <div class="d-flex justify-content-between"><span>Taken</span><field name="x_profit_taken_aed"/></div>
+                            <div class="d-flex justify-content-between fw-bold"><span>Balance</span><field name="x_profit_balance_aed"/></div>
+                        </div>
+                    </t>
+                </templates>
+            </kanban>
+        </field>
+    </record>
+    <record id="view_trade_partner_search" model="ir.ui.view">
+        <field name="name">msr.trade.partner.search</field>
+        <field name="model">x_trade_partner</field>
+        <field name="arch" type="xml">
+            <search>
+                <field name="x_name"/>
+                <filter name="inactive" string="Inactive" domain="[('x_active', '=', False)]"/>
+            </search>
+        </field>
+    </record>
+    <record id="view_trade_payout_form" model="ir.ui.view">
+        <field name="name">msr.trade.payout.form</field>
+        <field name="model">x_trade_payout</field>
+        <field name="arch" type="xml">
+            <form class="o_mpt_view">
+                <sheet>
+                    <group>
+                        <field name="x_is_inr" invisible="1"/>
+                        <field name="x_currency_aed_id" invisible="1"/>
+                        <field name="x_partner_id" options="{'no_create': True}"/>
+                        <field name="x_payout_type" widget="radio" options="{'horizontal': true}"/>
+                        <field name="x_date"/>
+                        <field name="x_currency_id" options="{'no_create': True, 'no_open': True}"/>
+                        <field name="x_amount"/>
+                        <field name="x_rate" invisible="not x_is_inr" required="x_is_inr" options="{'digits': [16, 4]}"/>
+                        <field name="x_amount_aed" invisible="not x_is_inr"/>
+                        <field name="x_profit_balance_aed" invisible="not id"/>
+                        <field name="x_note" placeholder="Cash, bank transfer, reference..."/>
+                    </group>
+                </sheet>
+            </form>
+        </field>
+    </record>
+    <record id="view_trade_payout_list" model="ir.ui.view">
+        <field name="name">msr.trade.payout.list</field>
+        <field name="model">x_trade_payout</field>
+        <field name="arch" type="xml">
+            <list class="o_mpt_view">
+                <field name="x_currency_aed_id" column_invisible="1"/>
+                <field name="x_currency_id" column_invisible="1"/>
+                <field name="x_date"/>
+                <field name="x_partner_id"/>
+                <field name="x_payout_type" widget="badge" decoration-info="x_payout_type == 'reinvest'"/>
+                <field name="x_amount"/>
+                <field name="x_amount_aed" sum="Total"/>
+                <field name="x_note"/>
+            </list>
+        </field>
+    </record>
+    <record id="view_trade_payout_kanban" model="ir.ui.view">
+        <field name="name">msr.trade.payout.kanban</field>
+        <field name="model">x_trade_payout</field>
+        <field name="arch" type="xml">
+            <kanban class="o_mpt_view o_kanban_mobile">
+                                            <field name="x_currency_aed_id"/>
+                                            <templates>
+                                                <t t-name="card">
+                                                    <div class="w-100">
+                                                        <div class="d-flex justify-content-between">
+                                                            <strong><field name="x_partner_id"/></strong>
+                                                            <strong class="text-nowrap ms-2"><field name="x_amount_aed"/></strong>
+                                                        </div>
+                                                        <div class="text-muted"><field name="x_date"/> · <field name="x_payout_type"/> <field name="x_note"/></div>
+                                                    </div>
+                                                </t>
+                                            </templates>
+                                        </kanban>
+        </field>
+    </record>
+    <record id="view_trade_payout_search" model="ir.ui.view">
+        <field name="name">msr.trade.payout.search</field>
+        <field name="model">x_trade_payout</field>
+        <field name="arch" type="xml">
+            <search>
+                <field name="x_partner_id"/>
+                <filter name="withdraw" string="Withdrawn" domain="[('x_payout_type', '=', 'withdraw')]"/>
+                <filter name="reinvest" string="Reinvested" domain="[('x_payout_type', '=', 'reinvest')]"/>
+                <separator/>
+                <filter name="date" string="Date" date="x_date"/>
+                <group>
+                    <filter name="group_partner" string="Partner" context="{'group_by': 'x_partner_id'}"/>
+                </group>
+            </search>
+        </field>
+    </record>
+    <record id="view_trade_loan_form" model="ir.ui.view">
+        <field name="name">msr.trade.loan.form</field>
+        <field name="model">x_trade_loan</field>
+        <field name="arch" type="xml">
+            <form class="o_mpt_view">
+                <header>
+                    <field name="x_state" widget="statusbar"/>
+                </header>
+                <sheet>
+                    <widget name="web_ribbon" title="Overdue" bg_color="text-bg-danger" invisible="not x_is_overdue"/>
+                    <field name="x_is_overdue" invisible="1"/>
+                    <field name="x_is_inr" invisible="1"/>
+                    <field name="x_currency_aed_id" invisible="1"/>
+                    <div class="o_mpt_head">
+                        <div class="oe_title">
+                            <field name="x_ref" readonly="1"/>
+                            <h1><field name="x_lender" readonly="1" invisible="not id"/><span invisible="id">New loan</span></h1>
+                        </div>
+                        <div class="o_mpt_figure" invisible="not id">
+                            <span>Still to return</span>
+                            <field name="x_balance"/>
+                        </div>
+                    </div>
+                    <div class="o_mpt_buttons" invisible="not id or x_state == 'repaid'" groups="partner_trade_online.group_trade_manager">
+                        <button name="%(btn_loan_action_repay)d" type="action" string="Return Money" class="btn btn-primary"/>
+                    </div>
+                    <div class="o_mpt_tiles" invisible="not id">
+                        <div><span>Borrowed</span><field name="x_amount" readonly="1"/></div>
+                        <div><span>Returned</span><field name="x_repaid"/></div>
+                        <div invisible="not x_date_repaid"><span>Fully returned on</span><field name="x_date_repaid"/></div>
+                    </div>
+                    <group>
+                        <group string="From">
+                            <field name="x_lender_type" widget="radio" options="{'horizontal': true}"/>
+                            <field name="x_lender_partner_id" options="{'no_create': True}" invisible="x_lender_type != 'partner'" required="x_lender_type == 'partner'"/>
+                            <field name="x_lender_name" invisible="x_lender_type != 'other'" required="x_lender_type == 'other'"/>
+                            <field name="x_lender_phone" widget="phone" invisible="x_lender_type != 'other'"/>
+                            <field name="x_care_of_partner_id" options="{'no_create': True}" invisible="x_lender_type != 'other'" required="x_lender_type == 'other'"/>
+                            </group>
+                        <group string="Amount">
+                            <field name="x_currency_id" options="{'no_create': True, 'no_open': True}"/>
+                            <field name="x_amount"/>
+                            <field name="x_rate" invisible="not x_is_inr" required="x_is_inr" options="{'digits': [16, 4]}"/>
+                            <field name="x_amount_aed" invisible="not x_is_inr"/>
+                            <field name="x_date"/>
+                            <field name="x_due_date"/>
+                        </group>
+                    </group>
+                    <notebook>
+                        <page string="Returned" name="repayments" invisible="not id">
+                            <field name="x_repayment_ids" mode="list,kanban" context="{'default_x_amount': x_balance, 'default_x_rate': x_rate}">
+                                <list editable="bottom">
+                                    <field name="x_currency_id" column_invisible="1"/>
+                                    <field name="x_currency_aed_id" column_invisible="1"/>
+                                    <field name="x_date"/>
+                                    <field name="x_amount" sum="Total"/>
+                                    <field name="x_rate" column_invisible="not parent.x_is_inr" options="{'digits': [16, 4]}"/>
+                                    <field name="x_amount_aed" column_invisible="not parent.x_is_inr" sum="Total"/>
+                                    <field name="x_note"/>
+                                </list>
+                                <kanban class="o_kanban_mobile">
+                                    <field name="x_currency_id"/>
+                                    <templates>
+                                        <t t-name="card">
+                                            <div class="w-100">
+                                                <div class="d-flex justify-content-between">
+                                                    <strong><field name="x_date"/></strong>
+                                                    <strong class="text-nowrap ms-2"><field name="x_amount"/></strong>
+                                                </div>
+                                                <div class="text-muted"><field name="x_note"/></div>
+                                            </div>
+                                        </t>
+                                    </templates>
+                                </kanban>
+                                <form>
+                                    <group>
+                                        <field name="x_currency_id" invisible="1"/>
+                                        <field name="x_is_inr" invisible="1"/>
+                                        <field name="x_date"/>
+                                        <field name="x_amount"/>
+                                        <field name="x_rate" invisible="not x_is_inr" required="x_is_inr" options="{'digits': [16, 4]}"/>
+                                        <field name="x_note"/>
+                                    </group>
+                                </form>
+                            </field>
+                        </page>
+                        <page string="Notes" name="notes">
+                            <field name="x_note"/>
+                        </page>
+                    </notebook>
+                </sheet>
+                <chatter/>
+            </form>
+        </field>
+    </record>
+
+    <record id="view_trade_loan_repayment_form" model="ir.ui.view">
+        <field name="name">msr.trade.loan.repayment.form</field>
+        <field name="model">x_trade_loan_repayment</field>
+        <field name="arch" type="xml">
+            <form class="o_mpt_view">
+                <sheet>
+                    <group>
+                        <field name="x_currency_id" invisible="1"/>
+                        <field name="x_is_inr" invisible="1"/>
+                        <field name="x_loan_id" readonly="1" force_save="1" options="{'no_open': True}"/>
+                        <field name="x_date"/>
+                        <field name="x_amount"/>
+                        <field name="x_rate" invisible="not x_is_inr" required="x_is_inr" options="{'digits': [16, 4]}"/>
+                        <field name="x_note" placeholder="Cash, bank transfer, reference..."/>
+                    </group>
+                </sheet>
+            </form>
+        </field>
+    </record>
+
+    <record id="view_trade_loan_list" model="ir.ui.view">
+        <field name="name">msr.trade.loan.list</field>
+        <field name="model">x_trade_loan</field>
+        <field name="arch" type="xml">
+            <list class="o_mpt_view" decoration-danger="x_is_overdue" decoration-muted="x_state == 'repaid'">
+                <field name="x_currency_id" column_invisible="1"/>
+                <field name="x_currency_aed_id" column_invisible="1"/>
+                <field name="x_is_overdue" column_invisible="1"/>
+                <field name="x_ref" optional="hide" readonly="1"/>
+                <field name="x_date"/>
+                <field name="x_lender"/>
+                <field name="x_care_of_partner_id"/>
+                <field name="x_amount"/>
+                <field name="x_repaid"/>
+                <field name="x_balance"/>
+                <field name="x_balance_aed" sum="Total" optional="hide"/>
+                <field name="x_due_date"/>
+                <field name="x_date_repaid"/>
+                <field name="x_state" widget="badge" decoration-warning="x_state == 'open'" decoration-info="x_state == 'partial'" decoration-success="x_state == 'repaid'"/>
+            </list>
+        </field>
+    </record>
+    <record id="view_trade_loan_kanban" model="ir.ui.view">
+        <field name="name">msr.trade.loan.kanban</field>
+        <field name="model">x_trade_loan</field>
+        <field name="arch" type="xml">
+            <kanban class="o_mpt_view o_kanban_mobile">
+                <field name="x_currency_id"/>
+                <field name="x_state"/>
+                <field name="x_is_overdue"/>
+                <field name="x_care_of_partner_id"/>
+                <field name="x_due_date"/>
+                <templates>
+                    <t t-name="card">
+                        <div class="w-100">
+                            <div class="d-flex justify-content-between">
+                                <strong><field name="x_lender"/></strong>
+                                <field name="x_state" widget="label_selection" options="{'classes': {'open': 'warning', 'partial': 'info', 'repaid': 'success'}}"/>
+                            </div>
+                            <div class="text-muted" t-if="record.x_care_of_partner_id.raw_value">c/o <field name="x_care_of_partner_id"/></div>
+                            <div class="d-flex justify-content-between mt-1">
+                                <span>Borrowed <field name="x_date"/></span><field name="x_amount"/>
+                            </div>
+                            <div class="d-flex justify-content-between fw-bold" invisible="x_state == 'repaid'">
+                                <span>Still to return</span><field name="x_balance"/>
+                            </div>
+                            <div invisible="x_state != 'repaid'">Returned on <field name="x_date_repaid"/></div>
+                            <div t-if="record.x_due_date.raw_value" invisible="x_state == 'repaid'">
+                                <span invisible="x_is_overdue" class="text-muted">Return by <field name="x_due_date"/></span>
+                                <span invisible="not x_is_overdue" class="text-danger fw-bold">Overdue since <field name="x_due_date"/></span>
+                            </div>
+                        </div>
+                    </t>
+                </templates>
+            </kanban>
+        </field>
+    </record>
+    <record id="view_trade_loan_search" model="ir.ui.view">
+        <field name="name">msr.trade.loan.search</field>
+        <field name="model">x_trade_loan</field>
+        <field name="arch" type="xml">
+            <search>
+                <field name="x_lender"/>
+                <field name="x_care_of_partner_id"/>
+                <field name="x_ref" readonly="1"/>
+                <filter name="unpaid" string="Not Returned" domain="[('x_state', '!=', 'repaid')]"/>
+                <filter name="repaid" string="Returned" domain="[('x_state', '=', 'repaid')]"/>
+                <filter name="overdue" string="Overdue" domain="[('x_state', '!=', 'repaid'), ('x_due_date', '&lt;', context_today().strftime('%Y-%m-%d'))]"/>
+                <separator/>
+                <filter name="date" string="Borrowed On" date="x_date"/>
+                <group>
+                    <filter name="group_lender" string="Lender" context="{'group_by': 'x_lender'}"/>
+                    <filter name="group_care_of" string="Care Of" context="{'group_by': 'x_care_of_partner_id'}"/>
+                    <filter name="group_state" string="Status" context="{'group_by': 'x_state'}"/>
+                </group>
+            </search>
+        </field>
+    </record>
+    <record id="view_trade_investment_form" model="ir.ui.view"><field name="name">x_trade_investment.form</field><field name="model">x_trade_investment</field><field name="arch" type="xml"><form class="o_mpt_view"><sheet><group>
+<field name="x_is_inr" invisible="1"/><field name="x_currency_aed_id" invisible="1"/><field name="x_partner_id" options="{'no_create': True}"/><field name="x_move_type" widget="radio" options="{'horizontal': true}"/><field name="x_amount"/><field name="x_currency_id" options="{'no_create': True, 'no_open': True}"/><field name="x_rate" invisible="not x_is_inr" required="x_is_inr" options="{'digits': [16, 4]}"/><field name="x_signed_amount_aed" invisible="not x_is_inr"/><field name="x_date"/><field name="x_note"/></group></sheet></form></field></record></odoo>

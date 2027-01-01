@@ -1,0 +1,1236 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="btn_deal_action_add_purchase" model="ir.actions.server">
+        <field name="name">Add Purchase</field>
+        <field name="model_id" ref="model_x_trade_deal"/>
+        <field name="state">code</field>
+        <field name="code">
+def check_open(deal):
+    if deal.x_state == 'cancel':
+        raise UserError('%s is cancelled. Set it back to open before making changes.' % deal.x_ref)
+    if deal.x_state == 'done':
+        raise UserError('%s is closed. Reopen it before making changes.' % deal.x_ref)
+check_open(record)
+action = {'type': 'ir.actions.act_window', 'name': 'Add Purchase', 'res_model': 'x_trade_line', 'target': 'new',
+    'views': [(env.ref('partner_trade_online.view_trade_line_form').id, 'form')], 'context': {'default_x_deal_id': record.id, 'default_x_line_type': 'purchase'}}</field>
+        <field name="group_ids" eval="[(6, 0, [ref('group_trade_manager')])]"/>
+    </record>
+    <record id="btn_deal_action_add_sale" model="ir.actions.server">
+        <field name="name">Add Sale</field>
+        <field name="model_id" ref="model_x_trade_deal"/>
+        <field name="state">code</field>
+        <field name="code">
+def check_open(deal):
+    if deal.x_state == 'cancel':
+        raise UserError('%s is cancelled. Set it back to open before making changes.' % deal.x_ref)
+    if deal.x_state == 'done':
+        raise UserError('%s is closed. Reopen it before making changes.' % deal.x_ref)
+check_open(record)
+action = {'type': 'ir.actions.act_window', 'name': 'Add Sale', 'res_model': 'x_trade_line', 'target': 'new',
+    'views': [(env.ref('partner_trade_online.view_trade_line_form').id, 'form')], 'context': {'default_x_deal_id': record.id, 'default_x_line_type': 'sale'}}</field>
+        <field name="group_ids" eval="[(6, 0, [ref('group_trade_manager')])]"/>
+    </record>
+    <record id="btn_deal_action_add_conversion" model="ir.actions.server">
+        <field name="name">Convert to AED</field>
+        <field name="model_id" ref="model_x_trade_deal"/>
+        <field name="state">code</field>
+        <field name="code">
+def check_open(deal):
+    if deal.x_state == 'cancel':
+        raise UserError('%s is cancelled. Set it back to open before making changes.' % deal.x_ref)
+    if deal.x_state == 'done':
+        raise UserError('%s is closed. Reopen it before making changes.' % deal.x_ref)
+check_open(record)
+action = {'type': 'ir.actions.act_window', 'name': 'Convert to AED', 'res_model': 'x_trade_conversion', 'target': 'new',
+    'views': [(env.ref('partner_trade_online.view_trade_conversion_form').id, 'form')], 'context': {'default_x_deal_id': record.id, 'default_x_amount_inr': record.x_balance_inr}}</field>
+        <field name="group_ids" eval="[(6, 0, [ref('group_trade_manager')])]"/>
+    </record>
+    <record id="btn_deal_action_close" model="ir.actions.server">
+        <field name="name">Close Trade</field>
+        <field name="model_id" ref="model_x_trade_deal"/>
+        <field name="state">code</field>
+        <field name="code">
+def check_open(deal):
+    if deal.x_state == 'cancel':
+        raise UserError('%s is cancelled. Set it back to open before making changes.' % deal.x_ref)
+    if deal.x_state == 'done':
+        raise UserError('%s is closed. Reopen it before making changes.' % deal.x_ref)
+
+def refresh(deals, skip=None, log=True):
+    """Shares of open trades follow the investments up to the purchase date."""
+    for deal in deals:
+        if deal.x_state != 'open':
+            continue
+        capital = {}
+        for line in env['x_trade_investment'].search([('x_date', '&lt;=', deal.x_date)]):
+            if skip and line in skip:
+                continue
+            if line.x_date == deal.x_date and line.x_move_type == 'out':
+                continue
+            pid = line.x_partner_id.id
+            capital[pid] = capital.get(pid, 0.0) + line.x_signed_amount_aed
+        capital = {pid: round(amount, 2) for pid, amount in capital.items() if round(amount, 2) &gt; 0}
+        changed = False
+        for share in deal.x_share_ids:
+            pid = share.x_partner_id.id
+            if pid not in capital:
+                share.unlink()
+                changed = True
+                continue
+            if round(share.x_invested_aed - capital[pid], 2):
+                share.write({'x_invested_aed': capital[pid]})
+                changed = True
+            capital.pop(pid)
+        if capital:
+            env['x_trade_share'].create([{'x_deal_id': deal.id, 'x_partner_id': pid, 'x_invested_aed': amount} for pid, amount in capital.items()])
+            changed = True
+        if changed and log:
+            deal._message_log(body='Partner shares: ' + (', '.join(['%s %.2f %%' % (s.x_partner_id.x_name, s.x_percentage) for s in deal.x_share_ids]) or 'none'))
+
+deal = record
+check_open(deal)
+refresh(deal)
+
+gone = deal.x_share_ids.x_partner_id.filtered(lambda p: not p.x_active)
+if gone:
+    raise UserError('%s is inactive and fully paid, but has a share in this trade. Make the partner active again first.' % ', '.join(gone.mapped('x_name')))
+
+if not deal.x_purchase_aed or not deal.x_sale_inr:
+    raise UserError('%s: enter the purchase and the sale before closing.' % deal.x_ref)
+if deal.x_balance_inr:
+    raise UserError('%s: INR %s is not converted to AED yet.' % (deal.x_ref, '{:,.2f}'.format(deal.x_balance_inr)))
+if not deal.x_share_ids:
+    raise UserError('%s: no partner has an investment on or before the purchase date.' % deal.x_ref)
+deal.write({'x_state': 'done', 'x_date_closed': datetime.datetime.now(dateutil.tz.gettz(env.user.tz or 'UTC')).date()})
+</field>
+        <field name="group_ids" eval="[(6, 0, [ref('group_trade_manager')])]"/>
+    </record>
+    <record id="btn_deal_action_cancel" model="ir.actions.server">
+        <field name="name">Cancel Trade</field>
+        <field name="model_id" ref="model_x_trade_deal"/>
+        <field name="state">code</field>
+        <field name="code">
+def check_open(deal):
+    if deal.x_state == 'cancel':
+        raise UserError('%s is cancelled. Set it back to open before making changes.' % deal.x_ref)
+    if deal.x_state == 'done':
+        raise UserError('%s is closed. Reopen it before making changes.' % deal.x_ref)
+check_open(record)
+record.write({'x_state': 'cancel'})
+</field>
+        <field name="group_ids" eval="[(6, 0, [ref('group_trade_manager')])]"/>
+    </record>
+    <record id="btn_deal_action_reopen" model="ir.actions.server">
+        <field name="name">Reopen Trade</field>
+        <field name="model_id" ref="model_x_trade_deal"/>
+        <field name="state">code</field>
+        <field name="code">
+def refresh(deals, skip=None, log=True):
+    """Shares of open trades follow the investments up to the purchase date."""
+    for deal in deals:
+        if deal.x_state != 'open':
+            continue
+        capital = {}
+        for line in env['x_trade_investment'].search([('x_date', '&lt;=', deal.x_date)]):
+            if skip and line in skip:
+                continue
+            if line.x_date == deal.x_date and line.x_move_type == 'out':
+                continue
+            pid = line.x_partner_id.id
+            capital[pid] = capital.get(pid, 0.0) + line.x_signed_amount_aed
+        capital = {pid: round(amount, 2) for pid, amount in capital.items() if round(amount, 2) &gt; 0}
+        changed = False
+        for share in deal.x_share_ids:
+            pid = share.x_partner_id.id
+            if pid not in capital:
+                share.unlink()
+                changed = True
+                continue
+            if round(share.x_invested_aed - capital[pid], 2):
+                share.write({'x_invested_aed': capital[pid]})
+                changed = True
+            capital.pop(pid)
+        if capital:
+            env['x_trade_share'].create([{'x_deal_id': deal.id, 'x_partner_id': pid, 'x_invested_aed': amount} for pid, amount in capital.items()])
+            changed = True
+        if changed and log:
+            deal._message_log(body='Partner shares: ' + (', '.join(['%s %.2f %%' % (s.x_partner_id.x_name, s.x_percentage) for s in deal.x_share_ids]) or 'none'))
+deal = record
+
+gone = deal.x_share_ids.x_partner_id.filtered(lambda p: not p.x_active)
+if gone:
+    raise UserError('%s is inactive and fully paid, but has a share in this trade. Make the partner active again first.' % ', '.join(gone.mapped('x_name')))
+deal.write({'x_state': 'open', 'x_date_closed': False})
+refresh(deal)
+</field>
+        <field name="group_ids" eval="[(6, 0, [ref('group_trade_manager')])]"/>
+    </record>
+    <record id="btn_partner_action_withdraw_profit" model="ir.actions.server">
+        <field name="name">Withdraw Profit</field>
+        <field name="model_id" ref="model_x_trade_partner"/>
+        <field name="state">code</field>
+        <field name="code">action = {'type': 'ir.actions.act_window', 'name': 'Withdraw Profit', 'res_model': 'x_trade_payout', 'target': 'new',
+    'views': [(env.ref('partner_trade_online.view_trade_payout_form').id, 'form')], 'context': {'default_x_partner_id': record.id, 'default_x_amount': max(record.x_profit_balance_aed, 0.0)}}</field>
+        <field name="group_ids" eval="[(6, 0, [ref('group_trade_manager')])]"/>
+    </record>
+    <record id="btn_partner_action_add_investment" model="ir.actions.server">
+        <field name="name">Add Investment</field>
+        <field name="model_id" ref="model_x_trade_partner"/>
+        <field name="state">code</field>
+        <field name="code">action = {'type': 'ir.actions.act_window', 'name': 'Add Investment', 'res_model': 'x_trade_investment', 'target': 'new',
+    'views': [(env.ref('partner_trade_online.view_trade_investment_form').id, 'form')], 'context': {'default_x_partner_id': record.id, 'default_x_move_type': 'in'}}</field>
+        <field name="group_ids" eval="[(6, 0, [ref('group_trade_manager')])]"/>
+    </record>
+    <record id="btn_partner_toggle_active" model="ir.actions.server">
+        <field name="name">Make Active</field>
+        <field name="model_id" ref="model_x_trade_partner"/>
+        <field name="state">code</field>
+        <field name="code">record.write({'x_active': True})
+</field>
+        <field name="group_ids" eval="[(6, 0, [ref('group_trade_manager')])]"/>
+    </record>
+    <record id="btn_partner_action_make_inactive" model="ir.actions.server">
+        <field name="name">Make Inactive</field>
+        <field name="model_id" ref="model_x_trade_partner"/>
+        <field name="state">code</field>
+        <field name="code">
+partner = record
+capital = partner.x_invested_aed
+profit = partner.x_profit_balance_aed
+if round(capital + profit, 2) &lt; 0:
+    raise UserError('The losses of %s are AED %s more than the investment. Record what the partner pays in as an investment first.' % (partner.x_name, '{:,.2f}'.format(-(capital + profit))))
+vals = {'x_partner_id': partner.id, 'x_note': 'Final settlement'}
+if profit:
+    env['x_trade_payout'].create(dict(vals, x_amount=abs(profit), x_payout_type='withdraw' if profit &gt; 0 else 'loss'))
+if capital:
+    env['x_trade_investment'].create(dict(vals, x_amount=capital, x_move_type='out'))
+for loan in env['x_trade_loan'].search([('x_lender_partner_id', '=', partner.id), ('x_state', '!=', 'repaid')]):
+    env['x_trade_loan_repayment'].create({'x_loan_id': loan.id, 'x_amount': loan.x_balance, 'x_rate': loan.x_rate, 'x_note': 'Final settlement'})
+if partner.x_share_ids.filtered(lambda s: s.x_state == 'open'):
+    partner.write({'x_is_leaving': True})
+else:
+    partner.write({'x_is_leaving': False})
+    partner.write({'x_active': False})
+</field>
+        <field name="group_ids" eval="[(6, 0, [ref('group_trade_manager')])]"/>
+    </record>
+    <record id="btn_loan_action_repay" model="ir.actions.server">
+        <field name="name">Return Loan</field>
+        <field name="model_id" ref="model_x_trade_loan"/>
+        <field name="state">code</field>
+        <field name="code">action = {'type': 'ir.actions.act_window', 'name': 'Return Loan', 'res_model': 'x_trade_loan_repayment', 'target': 'new',
+    'views': [(env.ref('partner_trade_online.view_trade_loan_repayment_form').id, 'form')], 'context': {'default_x_loan_id': record.id, 'default_x_amount': record.x_balance, 'default_x_rate': record.x_rate}}</field>
+        <field name="group_ids" eval="[(6, 0, [ref('group_trade_manager')])]"/>
+    </record>
+    <record id="dashboard_data" model="ir.actions.server">
+        <field name="name">Partner Trade: dashboard figures</field>
+        <field name="model_id" ref="model_x_trade_deal"/>
+        <field name="state">code</field>
+        <field name="code">
+period = env.context.get('period') or 'all'
+today = datetime.datetime.now(dateutil.tz.gettz(env.user.tz or 'UTC')).date()
+month = today.replace(day=1)
+back = lambda n: month - dateutil.relativedelta.relativedelta(months=n)
+def day(d):
+    return d.strftime('%d %b %Y').lstrip('0') if d else ''
+def add(rows, name):
+    return round(sum(rows.mapped(name)), 2)
+domain = {'month': [('x_date', '&gt;=', month)], 'last_month': [('x_date', '&gt;=', back(1)), ('x_date', '&lt;', month)], 'year': [('x_date', '&gt;=', today.replace(month=1, day=1))]}.get(period, [])
+Deal = env['x_trade_deal']
+every = Deal.search([('x_state', '!=', 'cancel')])
+deals = Deal.search([('x_state', '!=', 'cancel')] + domain)
+closed = deals.filtered(lambda d: d.x_state == 'done')
+opened = every.filtered(lambda d: d.x_state == 'open')
+sale = sale_cost = 0.0
+without_rate = 0
+for deal in deals:
+    if not deal.x_sale_inr:
+        continue
+    rate = deal.x_converted_inr / deal.x_received_aed if deal.x_received_aed else deal.x_expected_rate
+    if rate &lt;= 0:
+        without_rate += 1
+        continue
+    sale += deal.x_sale_inr / rate
+    sale_cost += deal.x_sale_expense_inr / rate
+purchase_cost = add(deals, 'x_purchase_expense_aed')
+cash = (add(env['x_trade_investment'].search([]), 'x_signed_amount_aed') - add(env['x_trade_payout'].search([]), 'x_amount_aed')
+        + add(env['x_trade_loan'].search([]), 'x_amount_aed') - add(env['x_trade_loan_repayment'].search([]), 'x_amount_aed')
+        + add(every, 'x_received_aed') - add(every, 'x_cost_aed'))
+steps = {'purchase': 'Enter the sale', 'sale': 'Convert to AED', 'convert': 'Convert the rest to AED', 'ready': 'Close the trade'}
+labels = {'purchase': 'Purchase', 'sale': 'Sold', 'convert': 'Converting', 'ready': 'Ready to Close'}
+partners = env['x_trade_partner'].search([]).sorted(lambda p: (-p.x_invested_aed, p.x_name))
+months = []
+for n in (5, 4, 3, 2, 1, 0):
+    start = back(n)
+    done = every.filtered(lambda d: d.x_state == 'done' and d.x_date.replace(day=1) == start)
+    months.append({'label': start.strftime('%b'), 'title': start.strftime('%B %Y'), 'profit': add(done, 'x_profit_aed'), 'count': len(done)})
+action = {
+    'can_edit': env['x_trade_deal'].has_access('create'),
+    'trades': {'count': len(deals), 'closed_count': len(closed), 'profit': add(closed, 'x_profit_aed'), 'purchase': add(deals, 'x_purchase_aed'),
+        'purchase_cost': purchase_cost, 'sale_inr': add(deals, 'x_sale_inr'), 'sale_cost_inr': add(deals, 'x_sale_expense_inr'),
+        'sale': sale, 'sale_cost': sale_cost, 'expense': purchase_cost + sale_cost, 'without_rate': without_rate},
+    'has_trades': bool(every),
+    'cash': round(cash, 2),
+    'partners': [{'id': p.id, 'name': p.x_name, 'leaving': p.x_is_leaving, 'percentage': p.x_percentage, 'invested': p.x_invested_aed,
+        'profit': p.x_profit_closed_aed, 'taken': p.x_profit_taken_aed, 'balance': p.x_profit_balance_aed} for p in partners],
+    'loans': [{'id': l.id, 'lender': l.x_lender, 'care_of': l.x_care_of_partner_id.x_name or '', 'date': day(l.x_date), 'due_date': day(l.x_due_date),
+        'overdue': l.x_is_overdue, 'currency': l.x_currency_id.name, 'amount': l.x_amount, 'balance': l.x_balance, 'balance_aed': l.x_balance_aed}
+        for l in env['x_trade_loan'].search([('x_state', '!=', 'repaid')], order='x_due_date, x_date, id')],
+    'to_convert': [{'id': d.id, 'name': d.x_ref, 'title': d.x_title, 'balance': d.x_balance_inr, 'converted': d.x_converted_inr, 'net_sale': d.x_net_sale_inr}
+        for d in opened.filtered(lambda d: d.x_balance_inr &gt; 0).sorted(lambda d: -d.x_balance_inr)],
+    'open_trades': [{'id': d.id, 'title': d.x_title, 'date': day(d.x_date), 'stage': d.x_stage, 'stage_label': labels[d.x_stage], 'next': steps[d.x_stage],
+        'cost': d.x_cost_aed, 'balance_inr': d.x_balance_inr} for d in opened],
+    'months': months,
+}
+</field>
+        <field name="group_ids" eval="[(6, 0, [ref('group_trade_viewer')])]"/>
+    </record>
+    <record id="auto_line_saved" model="base.automation">
+        <field name="name">Partner Trade: line saved</field>
+        <field name="model_id" ref="model_x_trade_line"/>
+        <field name="trigger">on_create_or_write</field>
+    </record>
+    <record id="auto_code_line_saved" model="ir.actions.server">
+        <field name="name">Partner Trade: line saved</field>
+        <field name="model_id" ref="model_x_trade_line"/>
+        <field name="state">code</field>
+        <field name="code">def check_open(deal):
+    if deal.x_state == 'cancel':
+        raise UserError('%s is cancelled. Set it back to open before making changes.' % deal.x_ref)
+    if deal.x_state == 'done':
+        raise UserError('%s is closed. Reopen it before making changes.' % deal.x_ref)
+
+LABELS = {'x_line_type': 'Type', 'x_name': 'Description', 'x_date': 'Date', 'x_amount': 'Amount'}
+def text(line, name):
+    field = line._fields[name]
+    value = line[name]
+    if not value:
+        return ''
+    if field.type == 'monetary':
+        cur = 'INR' if line.x_line_type in ('sale', 'sale_expense') else 'AED'
+        return '%s %s' % (cur, '{:,.2f}'.format(value))
+    if field.type == 'selection':
+        return dict(line.fields_get([name])[name]['selection']).get(value, value)
+    if field.type == 'date':
+        return value.strftime('%d %b %Y').lstrip('0')
+    if field.type == 'float':
+        return 'rate %.4f' % value
+    return str(value)
+def summary(line):
+    return ', '.join([t for t in [''] + [text(line, n) for n in LABELS] if t])
+
+deal = parent = record.x_deal_id
+check_open(deal)
+if record.x_amount &lt;= 0:
+    raise UserError('The amount must be greater than zero.')
+if record.x_line_type != 'sale' and not (record.x_name or '').strip():
+    raise UserError('Enter a description.')
+if record.x_line_type in ('sale', 'sale_expense') and record.x_date &lt; deal.x_date:
+    raise UserError('%s: a sale is dated %s, before the purchase date %s.' % (deal.x_ref, record.x_date, deal.x_date))
+if deal.x_converted_inr and deal.x_balance_inr &lt; 0:
+    raise UserError('%s: the converted amount (INR %s) is more than the net sales (INR %s).' % (deal.x_ref, '{:,.2f}'.format(deal.x_converted_inr), '{:,.2f}'.format(deal.x_net_sale_inr)))
+
+old = env.context.get('old_values')
+if old is None:
+    parent._message_log(body='Added: ' + summary(record))
+else:
+    before = old.get(record.id, {})
+    diff = []
+    for n in LABELS:
+        if n in before and before[n] != record[n]:
+            was = before[n]
+            field = record._fields[n]
+            if field.type == 'monetary':
+                was = '{:,.2f}'.format(was or 0)
+                now = text(record, n)
+            elif field.type == 'date':
+                was = was.strftime('%d %b %Y') if was else '-'
+                now = text(record, n)
+            elif field.type == 'selection':
+                was = dict(record.fields_get([n])[n]['selection']).get(was, '-')
+                now = text(record, n)
+            else:
+                was = was or '-'
+                now = record[n] or '-'
+            diff.append('%s: %s → %s' % (LABELS[n], was, now))
+    if diff:
+        parent._message_log(body='Changed: %s. %s' % (summary(record), '; '.join(diff)))</field>
+        <field name="usage">base_automation</field>
+        <field name="base_automation_id" ref="auto_line_saved"/>
+    </record>
+    <record id="auto_line_removed" model="base.automation">
+        <field name="name">Partner Trade: line removed</field>
+        <field name="model_id" ref="model_x_trade_line"/>
+        <field name="trigger">on_unlink</field>
+    </record>
+    <record id="auto_code_line_removed" model="ir.actions.server">
+        <field name="name">Partner Trade: line removed</field>
+        <field name="model_id" ref="model_x_trade_line"/>
+        <field name="state">code</field>
+        <field name="code">def check_open(deal):
+    if deal.x_state == 'cancel':
+        raise UserError('%s is cancelled. Set it back to open before making changes.' % deal.x_ref)
+    if deal.x_state == 'done':
+        raise UserError('%s is closed. Reopen it before making changes.' % deal.x_ref)
+
+LABELS = {'x_line_type': 'Type', 'x_name': 'Description', 'x_date': 'Date', 'x_amount': 'Amount'}
+def text(line, name):
+    field = line._fields[name]
+    value = line[name]
+    if not value:
+        return ''
+    if field.type == 'monetary':
+        cur = 'INR' if line.x_line_type in ('sale', 'sale_expense') else 'AED'
+        return '%s %s' % (cur, '{:,.2f}'.format(value))
+    if field.type == 'selection':
+        return dict(line.fields_get([name])[name]['selection']).get(value, value)
+    if field.type == 'date':
+        return value.strftime('%d %b %Y').lstrip('0')
+    if field.type == 'float':
+        return 'rate %.4f' % value
+    return str(value)
+def summary(line):
+    return ', '.join([t for t in [''] + [text(line, n) for n in LABELS] if t])
+
+deal = record.x_deal_id
+check_open(deal)
+if record.x_line_type == 'sale' and deal.x_converted_inr and round(deal.x_balance_inr - record.x_amount, 2) &lt; 0:
+    raise UserError('%s: this sale is already converted to AED. Remove the conversion first.' % deal.x_ref)
+deal._message_log(body='Removed: ' + summary(record))</field>
+        <field name="usage">base_automation</field>
+        <field name="base_automation_id" ref="auto_line_removed"/>
+    </record>
+    <record id="auto_conversion_saved" model="base.automation">
+        <field name="name">Partner Trade: conversion saved</field>
+        <field name="model_id" ref="model_x_trade_conversion"/>
+        <field name="trigger">on_create_or_write</field>
+    </record>
+    <record id="auto_code_conversion_saved" model="ir.actions.server">
+        <field name="name">Partner Trade: conversion saved</field>
+        <field name="model_id" ref="model_x_trade_conversion"/>
+        <field name="state">code</field>
+        <field name="code">def check_open(deal):
+    if deal.x_state == 'cancel':
+        raise UserError('%s is cancelled. Set it back to open before making changes.' % deal.x_ref)
+    if deal.x_state == 'done':
+        raise UserError('%s is closed. Reopen it before making changes.' % deal.x_ref)
+
+LABELS = {'x_date': 'Date', 'x_amount_inr': 'Amount', 'x_rate': 'Rate', 'x_amount_aed': 'Received', 'x_note': 'Note'}
+def text(line, name):
+    field = line._fields[name]
+    value = line[name]
+    if not value:
+        return ''
+    if field.type == 'monetary':
+        cur = 'AED' if name == 'x_amount_aed' else 'INR'
+        return '%s %s' % (cur, '{:,.2f}'.format(value))
+    if field.type == 'selection':
+        return dict(line.fields_get([name])[name]['selection']).get(value, value)
+    if field.type == 'date':
+        return value.strftime('%d %b %Y').lstrip('0')
+    if field.type == 'float':
+        return 'rate %.4f' % value
+    return str(value)
+def summary(line):
+    return ', '.join([t for t in ['Conversion'] + [text(line, n) for n in LABELS] if t])
+
+deal = parent = record.x_deal_id
+check_open(deal)
+if record.x_amount_inr &lt;= 0:
+    raise UserError('There is no amount left to convert. Enter the sale first.')
+if record.x_rate &lt; 1:
+    raise UserError('Enter the rate as INR per 1 AED, for example 25.50.')
+if record.x_date &lt; deal.x_date:
+    raise UserError('%s: a conversion is dated %s, before the purchase date %s.' % (deal.x_ref, record.x_date, deal.x_date))
+if deal.x_balance_inr &lt; 0:
+    raise UserError('%s: the converted amount (INR %s) is more than the net sales (INR %s).' % (deal.x_ref, '{:,.2f}'.format(deal.x_converted_inr), '{:,.2f}'.format(deal.x_net_sale_inr)))
+
+old = env.context.get('old_values')
+if old is None:
+    parent._message_log(body='Added: ' + summary(record))
+else:
+    before = old.get(record.id, {})
+    diff = []
+    for n in LABELS:
+        if n in before and before[n] != record[n]:
+            was = before[n]
+            field = record._fields[n]
+            if field.type == 'monetary':
+                was = '{:,.2f}'.format(was or 0)
+                now = text(record, n)
+            elif field.type == 'date':
+                was = was.strftime('%d %b %Y') if was else '-'
+                now = text(record, n)
+            elif field.type == 'selection':
+                was = dict(record.fields_get([n])[n]['selection']).get(was, '-')
+                now = text(record, n)
+            else:
+                was = was or '-'
+                now = record[n] or '-'
+            diff.append('%s: %s → %s' % (LABELS[n], was, now))
+    if diff:
+        parent._message_log(body='Changed: %s. %s' % (summary(record), '; '.join(diff)))</field>
+        <field name="usage">base_automation</field>
+        <field name="base_automation_id" ref="auto_conversion_saved"/>
+    </record>
+    <record id="auto_conversion_removed" model="base.automation">
+        <field name="name">Partner Trade: conversion removed</field>
+        <field name="model_id" ref="model_x_trade_conversion"/>
+        <field name="trigger">on_unlink</field>
+    </record>
+    <record id="auto_code_conversion_removed" model="ir.actions.server">
+        <field name="name">Partner Trade: conversion removed</field>
+        <field name="model_id" ref="model_x_trade_conversion"/>
+        <field name="state">code</field>
+        <field name="code">def check_open(deal):
+    if deal.x_state == 'cancel':
+        raise UserError('%s is cancelled. Set it back to open before making changes.' % deal.x_ref)
+    if deal.x_state == 'done':
+        raise UserError('%s is closed. Reopen it before making changes.' % deal.x_ref)
+
+LABELS = {'x_date': 'Date', 'x_amount_inr': 'Amount', 'x_rate': 'Rate', 'x_amount_aed': 'Received', 'x_note': 'Note'}
+def text(line, name):
+    field = line._fields[name]
+    value = line[name]
+    if not value:
+        return ''
+    if field.type == 'monetary':
+        cur = 'AED' if name == 'x_amount_aed' else 'INR'
+        return '%s %s' % (cur, '{:,.2f}'.format(value))
+    if field.type == 'selection':
+        return dict(line.fields_get([name])[name]['selection']).get(value, value)
+    if field.type == 'date':
+        return value.strftime('%d %b %Y').lstrip('0')
+    if field.type == 'float':
+        return 'rate %.4f' % value
+    return str(value)
+def summary(line):
+    return ', '.join([t for t in ['Conversion'] + [text(line, n) for n in LABELS] if t])
+
+check_open(record.x_deal_id)
+record.x_deal_id._message_log(body='Removed: ' + summary(record))</field>
+        <field name="usage">base_automation</field>
+        <field name="base_automation_id" ref="auto_conversion_removed"/>
+    </record>
+    <record id="auto_deal_saved" model="base.automation">
+        <field name="name">Partner Trade: deal saved</field>
+        <field name="model_id" ref="model_x_trade_deal"/>
+        <field name="trigger">on_create_or_write</field>
+        <field name="trigger_field_ids" eval="[(6, 0, [ref('field_x_trade_deal__x_title'), ref('field_x_trade_deal__x_date')])]"/>
+    </record>
+    <record id="auto_code_deal_saved" model="ir.actions.server">
+        <field name="name">Partner Trade: deal saved</field>
+        <field name="model_id" ref="model_x_trade_deal"/>
+        <field name="state">code</field>
+        <field name="code">def check_open(deal):
+    if deal.x_state == 'cancel':
+        raise UserError('%s is cancelled. Set it back to open before making changes.' % deal.x_ref)
+    if deal.x_state == 'done':
+        raise UserError('%s is closed. Reopen it before making changes.' % deal.x_ref)
+
+def refresh(deals, skip=None, log=True):
+    """Shares of open trades follow the investments up to the purchase date."""
+    for deal in deals:
+        if deal.x_state != 'open':
+            continue
+        capital = {}
+        for line in env['x_trade_investment'].search([('x_date', '&lt;=', deal.x_date)]):
+            if skip and line in skip:
+                continue
+            if line.x_date == deal.x_date and line.x_move_type == 'out':
+                continue
+            pid = line.x_partner_id.id
+            capital[pid] = capital.get(pid, 0.0) + line.x_signed_amount_aed
+        capital = {pid: round(amount, 2) for pid, amount in capital.items() if round(amount, 2) &gt; 0}
+        changed = False
+        for share in deal.x_share_ids:
+            pid = share.x_partner_id.id
+            if pid not in capital:
+                share.unlink()
+                changed = True
+                continue
+            if round(share.x_invested_aed - capital[pid], 2):
+                share.write({'x_invested_aed': capital[pid]})
+                changed = True
+            capital.pop(pid)
+        if capital:
+            env['x_trade_share'].create([{'x_deal_id': deal.id, 'x_partner_id': pid, 'x_invested_aed': amount} for pid, amount in capital.items()])
+            changed = True
+        if changed and log:
+            deal._message_log(body='Partner shares: ' + (', '.join(['%s %.2f %%' % (s.x_partner_id.x_name, s.x_percentage) for s in deal.x_share_ids]) or 'none'))
+
+old = env.context.get('old_values')
+if not (record.x_title or '').strip():
+    raise UserError('Enter the description of the trade.')
+if old is None:
+    record.write({'x_ref': env['ir.sequence'].next_by_code('x_trade_deal'), 'x_state': 'open', 'x_date_closed': False})
+    refresh(record, log=False)
+else:
+    check_open(record)
+    days = (record.x_sale_line_ids | record.x_sale_expense_ids).mapped('x_date') + record.x_conversion_ids.mapped('x_date')
+    if days and min(days) &lt; record.x_date:
+        raise UserError('%s: a sale or conversion is dated %s, before the purchase date %s.' % (record.x_ref, min(days), record.x_date))
+    refresh(record)</field>
+        <field name="usage">base_automation</field>
+        <field name="base_automation_id" ref="auto_deal_saved"/>
+    </record>
+    <record id="auto_deal_removed" model="base.automation">
+        <field name="name">Partner Trade: deal removed</field>
+        <field name="model_id" ref="model_x_trade_deal"/>
+        <field name="trigger">on_unlink</field>
+    </record>
+    <record id="auto_code_deal_removed" model="ir.actions.server">
+        <field name="name">Partner Trade: deal removed</field>
+        <field name="model_id" ref="model_x_trade_deal"/>
+        <field name="state">code</field>
+        <field name="code">if record.x_state != 'open':
+    raise UserError('A closed or cancelled trade cannot be deleted: %s.' % record.x_ref)</field>
+        <field name="usage">base_automation</field>
+        <field name="base_automation_id" ref="auto_deal_removed"/>
+    </record>
+    <record id="auto_partner_saved" model="base.automation">
+        <field name="name">Partner Trade: partner saved</field>
+        <field name="model_id" ref="model_x_trade_partner"/>
+        <field name="trigger">on_create_or_write</field>
+        <field name="trigger_field_ids" eval="[(6, 0, [ref('field_x_trade_partner__x_name'), ref('field_x_trade_partner__x_active')])]"/>
+    </record>
+    <record id="auto_code_partner_saved" model="ir.actions.server">
+        <field name="name">Partner Trade: partner saved</field>
+        <field name="model_id" ref="model_x_trade_partner"/>
+        <field name="state">code</field>
+        <field name="code">if not (record.x_name or '').strip():
+    raise UserError('Enter the name of the partner.')
+if not record.x_active:
+    if record.x_invested_aed or record.x_profit_balance_aed:
+        raise UserError('%s still has money in the business. Use the Make Inactive button to settle it.' % record.x_name)
+    if env['x_trade_loan'].search_count([('x_lender_partner_id', '=', record.id), ('x_state', '!=', 'repaid')]):
+        raise UserError('A loan from %s is not returned yet.' % record.x_name)
+    if record.x_open_trade_names:
+        raise UserError('%s has a share in open trades: %s.' % (record.x_name, record.x_open_trade_names))</field>
+        <field name="usage">base_automation</field>
+        <field name="base_automation_id" ref="auto_partner_saved"/>
+    </record>
+    <record id="auto_partner_removed" model="base.automation">
+        <field name="name">Partner Trade: partner removed</field>
+        <field name="model_id" ref="model_x_trade_partner"/>
+        <field name="trigger">on_unlink</field>
+    </record>
+    <record id="auto_code_partner_removed" model="ir.actions.server">
+        <field name="name">Partner Trade: partner removed</field>
+        <field name="model_id" ref="model_x_trade_partner"/>
+        <field name="state">code</field>
+        <field name="code">def refresh(deals, skip=None, log=True):
+    """Shares of open trades follow the investments up to the purchase date."""
+    for deal in deals:
+        if deal.x_state != 'open':
+            continue
+        capital = {}
+        for line in env['x_trade_investment'].search([('x_date', '&lt;=', deal.x_date)]):
+            if skip and line in skip:
+                continue
+            if line.x_date == deal.x_date and line.x_move_type == 'out':
+                continue
+            pid = line.x_partner_id.id
+            capital[pid] = capital.get(pid, 0.0) + line.x_signed_amount_aed
+        capital = {pid: round(amount, 2) for pid, amount in capital.items() if round(amount, 2) &gt; 0}
+        changed = False
+        for share in deal.x_share_ids:
+            pid = share.x_partner_id.id
+            if pid not in capital:
+                share.unlink()
+                changed = True
+                continue
+            if round(share.x_invested_aed - capital[pid], 2):
+                share.write({'x_invested_aed': capital[pid]})
+                changed = True
+            capital.pop(pid)
+        if capital:
+            env['x_trade_share'].create([{'x_deal_id': deal.id, 'x_partner_id': pid, 'x_invested_aed': amount} for pid, amount in capital.items()])
+            changed = True
+        if changed and log:
+            deal._message_log(body='Partner shares: ' + (', '.join(['%s %.2f %%' % (s.x_partner_id.x_name, s.x_percentage) for s in deal.x_share_ids]) or 'none'))
+
+if record.x_payout_ids or record.x_share_ids.filtered(lambda s: s.x_state == 'done'):
+    raise UserError('A partner who has a share in a closed trade or has taken profit cannot be deleted.')
+if env['x_trade_loan'].search_count(['|', ('x_lender_partner_id', '=', record.id), ('x_care_of_partner_id', '=', record.id)]):
+    raise UserError('A partner who is named in a loan cannot be deleted.')
+mine = record.x_investment_ids
+deals = record.x_share_ids.x_deal_id.filtered(lambda d: d.x_state == 'open')
+record.x_share_ids.unlink()
+refresh(deals, skip=mine)</field>
+        <field name="usage">base_automation</field>
+        <field name="base_automation_id" ref="auto_partner_removed"/>
+    </record>
+    <record id="auto_investment_saved" model="base.automation">
+        <field name="name">Partner Trade: investment saved</field>
+        <field name="model_id" ref="model_x_trade_investment"/>
+        <field name="trigger">on_create_or_write</field>
+    </record>
+    <record id="auto_code_investment_saved" model="ir.actions.server">
+        <field name="name">Partner Trade: investment saved</field>
+        <field name="model_id" ref="model_x_trade_investment"/>
+        <field name="state">code</field>
+        <field name="code">def refresh(deals, skip=None, log=True):
+    """Shares of open trades follow the investments up to the purchase date."""
+    for deal in deals:
+        if deal.x_state != 'open':
+            continue
+        capital = {}
+        for line in env['x_trade_investment'].search([('x_date', '&lt;=', deal.x_date)]):
+            if skip and line in skip:
+                continue
+            if line.x_date == deal.x_date and line.x_move_type == 'out':
+                continue
+            pid = line.x_partner_id.id
+            capital[pid] = capital.get(pid, 0.0) + line.x_signed_amount_aed
+        capital = {pid: round(amount, 2) for pid, amount in capital.items() if round(amount, 2) &gt; 0}
+        changed = False
+        for share in deal.x_share_ids:
+            pid = share.x_partner_id.id
+            if pid not in capital:
+                share.unlink()
+                changed = True
+                continue
+            if round(share.x_invested_aed - capital[pid], 2):
+                share.write({'x_invested_aed': capital[pid]})
+                changed = True
+            capital.pop(pid)
+        if capital:
+            env['x_trade_share'].create([{'x_deal_id': deal.id, 'x_partner_id': pid, 'x_invested_aed': amount} for pid, amount in capital.items()])
+            changed = True
+        if changed and log:
+            deal._message_log(body='Partner shares: ' + (', '.join(['%s %.2f %%' % (s.x_partner_id.x_name, s.x_percentage) for s in deal.x_share_ids]) or 'none'))
+
+def check_running(partner, skip=None):
+    """Nobody can take out more than is invested, on any day."""
+    balance = 0.0
+    lines = env['x_trade_investment'].search([('x_partner_id', '=', partner.id)])
+    for line in lines.sorted(lambda l: (l.x_date, l.x_move_type)):
+        if skip and line in skip:
+            continue
+        balance = round(balance + line.x_signed_amount_aed, 2)
+        if balance &lt; 0:
+            raise UserError('%s cannot withdraw more than the invested amount (%s).' % (partner.x_name, line.x_date))
+
+LABELS = {'x_move_type': 'Type', 'x_date': 'Date', 'x_amount': 'Amount', 'x_rate': 'Rate', 'x_note': 'Note'}
+def text(line, name):
+    field = line._fields[name]
+    value = line[name]
+    if not value:
+        return ''
+    if field.type == 'monetary':
+        cur = line.x_currency_id.name
+        return '%s %s' % (cur, '{:,.2f}'.format(value))
+    if field.type == 'selection':
+        return dict(line.fields_get([name])[name]['selection']).get(value, value)
+    if field.type == 'date':
+        return value.strftime('%d %b %Y').lstrip('0')
+    if field.type == 'float':
+        return 'rate %.4f' % value
+    return str(value)
+def summary(line):
+    return ', '.join([t for t in [''] + [text(line, n) for n in LABELS] if t])
+
+parent = record.x_partner_id
+if record.x_payout_id and not env.context.get('trade_sync') and env.context.get('old_values') is not None:
+    raise UserError('This investment comes from reinvested profit. Change it under Profit Withdrawals.')
+
+if record.x_currency_id.name not in ('AED', 'INR'):
+    raise UserError('Use AED or INR.')
+if record.x_currency_id == env.ref('base.INR') and record.x_rate &lt; 1:
+    raise UserError('Enter the rate as INR per 1 AED, for example 25.50.')
+if record.x_amount &lt;= 0:
+    raise UserError('The amount must be greater than zero.')
+
+check_running(parent)
+if record.x_move_type == 'in' and parent.x_is_leaving:
+    parent.write({'x_is_leaving': False})
+refresh(env['x_trade_deal'].search([('x_state', '=', 'open')]))
+
+old = env.context.get('old_values')
+if old is None:
+    parent._message_log(body='Added: ' + summary(record))
+else:
+    before = old.get(record.id, {})
+    diff = []
+    for n in LABELS:
+        if n in before and before[n] != record[n]:
+            was = before[n]
+            field = record._fields[n]
+            if field.type == 'monetary':
+                was = '{:,.2f}'.format(was or 0)
+                now = text(record, n)
+            elif field.type == 'date':
+                was = was.strftime('%d %b %Y') if was else '-'
+                now = text(record, n)
+            elif field.type == 'selection':
+                was = dict(record.fields_get([n])[n]['selection']).get(was, '-')
+                now = text(record, n)
+            else:
+                was = was or '-'
+                now = record[n] or '-'
+            diff.append('%s: %s → %s' % (LABELS[n], was, now))
+    if diff:
+        parent._message_log(body='Changed: %s. %s' % (summary(record), '; '.join(diff)))</field>
+        <field name="usage">base_automation</field>
+        <field name="base_automation_id" ref="auto_investment_saved"/>
+    </record>
+    <record id="auto_investment_removed" model="base.automation">
+        <field name="name">Partner Trade: investment removed</field>
+        <field name="model_id" ref="model_x_trade_investment"/>
+        <field name="trigger">on_unlink</field>
+    </record>
+    <record id="auto_code_investment_removed" model="ir.actions.server">
+        <field name="name">Partner Trade: investment removed</field>
+        <field name="model_id" ref="model_x_trade_investment"/>
+        <field name="state">code</field>
+        <field name="code">def refresh(deals, skip=None, log=True):
+    """Shares of open trades follow the investments up to the purchase date."""
+    for deal in deals:
+        if deal.x_state != 'open':
+            continue
+        capital = {}
+        for line in env['x_trade_investment'].search([('x_date', '&lt;=', deal.x_date)]):
+            if skip and line in skip:
+                continue
+            if line.x_date == deal.x_date and line.x_move_type == 'out':
+                continue
+            pid = line.x_partner_id.id
+            capital[pid] = capital.get(pid, 0.0) + line.x_signed_amount_aed
+        capital = {pid: round(amount, 2) for pid, amount in capital.items() if round(amount, 2) &gt; 0}
+        changed = False
+        for share in deal.x_share_ids:
+            pid = share.x_partner_id.id
+            if pid not in capital:
+                share.unlink()
+                changed = True
+                continue
+            if round(share.x_invested_aed - capital[pid], 2):
+                share.write({'x_invested_aed': capital[pid]})
+                changed = True
+            capital.pop(pid)
+        if capital:
+            env['x_trade_share'].create([{'x_deal_id': deal.id, 'x_partner_id': pid, 'x_invested_aed': amount} for pid, amount in capital.items()])
+            changed = True
+        if changed and log:
+            deal._message_log(body='Partner shares: ' + (', '.join(['%s %.2f %%' % (s.x_partner_id.x_name, s.x_percentage) for s in deal.x_share_ids]) or 'none'))
+
+def check_running(partner, skip=None):
+    """Nobody can take out more than is invested, on any day."""
+    balance = 0.0
+    lines = env['x_trade_investment'].search([('x_partner_id', '=', partner.id)])
+    for line in lines.sorted(lambda l: (l.x_date, l.x_move_type)):
+        if skip and line in skip:
+            continue
+        balance = round(balance + line.x_signed_amount_aed, 2)
+        if balance &lt; 0:
+            raise UserError('%s cannot withdraw more than the invested amount (%s).' % (partner.x_name, line.x_date))
+
+LABELS = {'x_move_type': 'Type', 'x_date': 'Date', 'x_amount': 'Amount', 'x_rate': 'Rate', 'x_note': 'Note'}
+def text(line, name):
+    field = line._fields[name]
+    value = line[name]
+    if not value:
+        return ''
+    if field.type == 'monetary':
+        cur = line.x_currency_id.name
+        return '%s %s' % (cur, '{:,.2f}'.format(value))
+    if field.type == 'selection':
+        return dict(line.fields_get([name])[name]['selection']).get(value, value)
+    if field.type == 'date':
+        return value.strftime('%d %b %Y').lstrip('0')
+    if field.type == 'float':
+        return 'rate %.4f' % value
+    return str(value)
+def summary(line):
+    return ', '.join([t for t in [''] + [text(line, n) for n in LABELS] if t])
+
+if record.x_payout_id and not env.context.get('trade_sync'):
+    raise UserError('This investment comes from reinvested profit. Change it under Profit Withdrawals.')
+check_running(record.x_partner_id, skip=record)
+refresh(env['x_trade_deal'].search([('x_state', '=', 'open')]), skip=record)
+record.x_partner_id._message_log(body='Removed: ' + summary(record))</field>
+        <field name="usage">base_automation</field>
+        <field name="base_automation_id" ref="auto_investment_removed"/>
+    </record>
+    <record id="auto_payout_saved" model="base.automation">
+        <field name="name">Partner Trade: payout saved</field>
+        <field name="model_id" ref="model_x_trade_payout"/>
+        <field name="trigger">on_create_or_write</field>
+    </record>
+    <record id="auto_code_payout_saved" model="ir.actions.server">
+        <field name="name">Partner Trade: payout saved</field>
+        <field name="model_id" ref="model_x_trade_payout"/>
+        <field name="state">code</field>
+        <field name="code">LABELS = {'x_payout_type': 'Type', 'x_date': 'Date', 'x_amount': 'Amount', 'x_rate': 'Rate', 'x_note': 'Note'}
+def text(line, name):
+    field = line._fields[name]
+    value = line[name]
+    if not value:
+        return ''
+    if field.type == 'monetary':
+        cur = line.x_currency_id.name
+        return '%s %s' % (cur, '{:,.2f}'.format(value))
+    if field.type == 'selection':
+        return dict(line.fields_get([name])[name]['selection']).get(value, value)
+    if field.type == 'date':
+        return value.strftime('%d %b %Y').lstrip('0')
+    if field.type == 'float':
+        return 'rate %.4f' % value
+    return str(value)
+def summary(line):
+    return ', '.join([t for t in [''] + [text(line, n) for n in LABELS] if t])
+
+parent = partner = record.x_partner_id
+# Two withdrawals at the same moment: the second one starts again.
+env.cr.execute('UPDATE x_trade_partner SET write_date = write_date WHERE id = %s', [partner.id])
+
+if record.x_currency_id.name not in ('AED', 'INR'):
+    raise UserError('Use AED or INR.')
+if record.x_currency_id == env.ref('base.INR') and record.x_rate &lt; 1:
+    raise UserError('Enter the rate as INR per 1 AED, for example 25.50.')
+if record.x_amount &lt;= 0:
+    raise UserError('The amount must be greater than zero.')
+
+if record.x_payout_type != 'withdraw' and record.x_currency_id != env.ref('base.AED'):
+    raise UserError('Use AED for this type.')
+if record.x_payout_type == 'loss' and partner.x_profit_balance_aed &gt; 0:
+    raise UserError('Only an actual loss can be deducted.')
+if partner.x_profit_balance_aed &lt; 0:
+    raise UserError('%s has AED %s of profit from closed trades, but the withdrawals come to AED %s.' % (partner.x_name, '{:,.2f}'.format(partner.x_profit_closed_aed), '{:,.2f}'.format(partner.x_profit_taken_aed)))
+vals = {'x_partner_id': partner.id, 'x_date': record.x_date, 'x_amount': record.x_amount, 'x_currency_id': record.x_currency_id.id}
+linked = record.x_investment_ids.with_context(trade_sync=True)
+if record.x_payout_type != 'reinvest':
+    linked.unlink()
+elif linked:
+    linked.write(vals)
+else:
+    linked.create(dict(vals, x_move_type='in', x_payout_id=record.id, x_note='Reinvested profit'))
+
+old = env.context.get('old_values')
+if old is None:
+    parent._message_log(body='Added: ' + summary(record))
+else:
+    before = old.get(record.id, {})
+    diff = []
+    for n in LABELS:
+        if n in before and before[n] != record[n]:
+            was = before[n]
+            field = record._fields[n]
+            if field.type == 'monetary':
+                was = '{:,.2f}'.format(was or 0)
+                now = text(record, n)
+            elif field.type == 'date':
+                was = was.strftime('%d %b %Y') if was else '-'
+                now = text(record, n)
+            elif field.type == 'selection':
+                was = dict(record.fields_get([n])[n]['selection']).get(was, '-')
+                now = text(record, n)
+            else:
+                was = was or '-'
+                now = record[n] or '-'
+            diff.append('%s: %s → %s' % (LABELS[n], was, now))
+    if diff:
+        parent._message_log(body='Changed: %s. %s' % (summary(record), '; '.join(diff)))</field>
+        <field name="usage">base_automation</field>
+        <field name="base_automation_id" ref="auto_payout_saved"/>
+    </record>
+    <record id="auto_payout_removed" model="base.automation">
+        <field name="name">Partner Trade: payout removed</field>
+        <field name="model_id" ref="model_x_trade_payout"/>
+        <field name="trigger">on_unlink</field>
+    </record>
+    <record id="auto_code_payout_removed" model="ir.actions.server">
+        <field name="name">Partner Trade: payout removed</field>
+        <field name="model_id" ref="model_x_trade_payout"/>
+        <field name="state">code</field>
+        <field name="code">LABELS = {'x_payout_type': 'Type', 'x_date': 'Date', 'x_amount': 'Amount', 'x_rate': 'Rate', 'x_note': 'Note'}
+def text(line, name):
+    field = line._fields[name]
+    value = line[name]
+    if not value:
+        return ''
+    if field.type == 'monetary':
+        cur = line.x_currency_id.name
+        return '%s %s' % (cur, '{:,.2f}'.format(value))
+    if field.type == 'selection':
+        return dict(line.fields_get([name])[name]['selection']).get(value, value)
+    if field.type == 'date':
+        return value.strftime('%d %b %Y').lstrip('0')
+    if field.type == 'float':
+        return 'rate %.4f' % value
+    return str(value)
+def summary(line):
+    return ', '.join([t for t in [''] + [text(line, n) for n in LABELS] if t])
+
+record.x_investment_ids.with_context(trade_sync=True).unlink()
+record.x_partner_id._message_log(body='Removed: ' + summary(record))</field>
+        <field name="usage">base_automation</field>
+        <field name="base_automation_id" ref="auto_payout_removed"/>
+    </record>
+    <record id="auto_loan_saved" model="base.automation">
+        <field name="name">Partner Trade: loan saved</field>
+        <field name="model_id" ref="model_x_trade_loan"/>
+        <field name="trigger">on_create_or_write</field>
+        <field name="trigger_field_ids" eval="[(6, 0, [ref('field_x_trade_loan__x_lender_type'), ref('field_x_trade_loan__x_lender_partner_id'), ref('field_x_trade_loan__x_lender_name'), ref('field_x_trade_loan__x_care_of_partner_id'), ref('field_x_trade_loan__x_amount'), ref('field_x_trade_loan__x_currency_id'), ref('field_x_trade_loan__x_rate'), ref('field_x_trade_loan__x_date'), ref('field_x_trade_loan__x_due_date')])]"/>
+    </record>
+    <record id="auto_code_loan_saved" model="ir.actions.server">
+        <field name="name">Partner Trade: loan saved</field>
+        <field name="model_id" ref="model_x_trade_loan"/>
+        <field name="state">code</field>
+        <field name="code">if record.x_currency_id.name not in ('AED', 'INR'):
+    raise UserError('Use AED or INR.')
+if record.x_currency_id == env.ref('base.INR') and record.x_rate &lt; 1:
+    raise UserError('Enter the rate as INR per 1 AED, for example 25.50.')
+if record.x_amount &lt;= 0:
+    raise UserError('The amount must be greater than zero.')
+
+if record.x_lender_type == 'partner' and not record.x_lender_partner_id:
+    raise UserError('Choose the partner who lent.')
+if record.x_lender_type == 'other' and not ((record.x_lender_name or '').strip() and record.x_care_of_partner_id):
+    raise UserError("Enter the lender's name and the partner through whom the money was borrowed (Care Of).")
+if record.x_due_date and record.x_due_date &lt; record.x_date:
+    raise UserError('Return By cannot be before the date of borrowing.')
+if record.x_balance &lt; 0:
+    raise UserError('More than the borrowed amount is already returned.')
+if any([line.x_date &lt; record.x_date for line in record.x_repayment_ids]):
+    raise UserError('Money cannot be returned before it was borrowed.')
+if record.x_currency_id == env.ref('base.INR') and any([line.x_rate &lt; 1 for line in record.x_repayment_ids]):
+    raise UserError('Every repayment of an INR loan needs its rate.')
+if env.context.get('old_values') is None:
+    record.write({'x_ref': env['ir.sequence'].next_by_code('x_trade_loan')})
+    record._message_log(body='Borrowed: %s %s, %s' % (record.x_currency_id.name, '{:,.2f}'.format(record.x_amount), record.x_lender))</field>
+        <field name="usage">base_automation</field>
+        <field name="base_automation_id" ref="auto_loan_saved"/>
+    </record>
+    <record id="auto_loan_removed" model="base.automation">
+        <field name="name">Partner Trade: loan removed</field>
+        <field name="model_id" ref="model_x_trade_loan"/>
+        <field name="trigger">on_unlink</field>
+    </record>
+    <record id="auto_code_loan_removed" model="ir.actions.server">
+        <field name="name">Partner Trade: loan removed</field>
+        <field name="model_id" ref="model_x_trade_loan"/>
+        <field name="state">code</field>
+        <field name="code">if record.x_repayment_ids:
+    raise UserError('A loan with repayments cannot be deleted. Remove the repayments first if they are wrong.')</field>
+        <field name="usage">base_automation</field>
+        <field name="base_automation_id" ref="auto_loan_removed"/>
+    </record>
+    <record id="auto_repayment_saved" model="base.automation">
+        <field name="name">Partner Trade: repayment saved</field>
+        <field name="model_id" ref="model_x_trade_loan_repayment"/>
+        <field name="trigger">on_create_or_write</field>
+    </record>
+    <record id="auto_code_repayment_saved" model="ir.actions.server">
+        <field name="name">Partner Trade: repayment saved</field>
+        <field name="model_id" ref="model_x_trade_loan_repayment"/>
+        <field name="state">code</field>
+        <field name="code">LABELS = {'x_date': 'Date', 'x_amount': 'Amount', 'x_rate': 'Rate', 'x_note': 'Note'}
+def text(line, name):
+    field = line._fields[name]
+    value = line[name]
+    if not value:
+        return ''
+    if field.type == 'monetary':
+        cur = line.x_loan_id.x_currency_id.name
+        return '%s %s' % (cur, '{:,.2f}'.format(value))
+    if field.type == 'selection':
+        return dict(line.fields_get([name])[name]['selection']).get(value, value)
+    if field.type == 'date':
+        return value.strftime('%d %b %Y').lstrip('0')
+    if field.type == 'float':
+        return 'rate %.4f' % value
+    return str(value)
+def summary(line):
+    return ', '.join([t for t in ['Repayment'] + [text(line, n) for n in LABELS] if t])
+
+if record.x_currency_id.name not in ('AED', 'INR'):
+    raise UserError('Use AED or INR.')
+if record.x_currency_id == env.ref('base.INR') and record.x_rate &lt; 1:
+    raise UserError('Enter the rate as INR per 1 AED, for example 25.50.')
+if record.x_amount &lt;= 0:
+    raise UserError('The amount must be greater than zero.')
+
+loan = parent = record.x_loan_id
+if record.x_date &lt; loan.x_date:
+    raise UserError('Money cannot be returned before it was borrowed.')
+if loan.x_balance &lt; 0:
+    raise UserError('%s: only %s %s was borrowed, so more than that cannot be returned.' % (loan.x_name, loan.x_currency_id.name, '{:,.2f}'.format(loan.x_amount)))
+
+old = env.context.get('old_values')
+if old is None:
+    parent._message_log(body='Added: ' + summary(record))
+else:
+    before = old.get(record.id, {})
+    diff = []
+    for n in LABELS:
+        if n in before and before[n] != record[n]:
+            was = before[n]
+            field = record._fields[n]
+            if field.type == 'monetary':
+                was = '{:,.2f}'.format(was or 0)
+                now = text(record, n)
+            elif field.type == 'date':
+                was = was.strftime('%d %b %Y') if was else '-'
+                now = text(record, n)
+            elif field.type == 'selection':
+                was = dict(record.fields_get([n])[n]['selection']).get(was, '-')
+                now = text(record, n)
+            else:
+                was = was or '-'
+                now = record[n] or '-'
+            diff.append('%s: %s → %s' % (LABELS[n], was, now))
+    if diff:
+        parent._message_log(body='Changed: %s. %s' % (summary(record), '; '.join(diff)))</field>
+        <field name="usage">base_automation</field>
+        <field name="base_automation_id" ref="auto_repayment_saved"/>
+    </record>
+    <record id="auto_repayment_removed" model="base.automation">
+        <field name="name">Partner Trade: repayment removed</field>
+        <field name="model_id" ref="model_x_trade_loan_repayment"/>
+        <field name="trigger">on_unlink</field>
+    </record>
+    <record id="auto_code_repayment_removed" model="ir.actions.server">
+        <field name="name">Partner Trade: repayment removed</field>
+        <field name="model_id" ref="model_x_trade_loan_repayment"/>
+        <field name="state">code</field>
+        <field name="code">LABELS = {'x_date': 'Date', 'x_amount': 'Amount', 'x_rate': 'Rate', 'x_note': 'Note'}
+def text(line, name):
+    field = line._fields[name]
+    value = line[name]
+    if not value:
+        return ''
+    if field.type == 'monetary':
+        cur = line.x_loan_id.x_currency_id.name
+        return '%s %s' % (cur, '{:,.2f}'.format(value))
+    if field.type == 'selection':
+        return dict(line.fields_get([name])[name]['selection']).get(value, value)
+    if field.type == 'date':
+        return value.strftime('%d %b %Y').lstrip('0')
+    if field.type == 'float':
+        return 'rate %.4f' % value
+    return str(value)
+def summary(line):
+    return ', '.join([t for t in ['Repayment'] + [text(line, n) for n in LABELS] if t])
+
+record.x_loan_id._message_log(body='Removed: ' + summary(record))</field>
+        <field name="usage">base_automation</field>
+        <field name="base_automation_id" ref="auto_repayment_removed"/>
+    </record>
+    <record id="auto_rate_conversion" model="base.automation">
+        <field name="name">Partner Trade: rate conversion</field>
+        <field name="model_id" ref="model_x_trade_conversion"/>
+        <field name="trigger">on_change</field>
+        <field name="on_change_field_ids" eval="[(6, 0, [ref('field_x_trade_conversion__x_rate')])]"/>
+    </record>
+    <record id="auto_code_rate_conversion" model="ir.actions.server">
+        <field name="name">Partner Trade: rate conversion</field>
+        <field name="model_id" ref="model_x_trade_conversion"/>
+        <field name="state">code</field>
+        <field name="code">rate = record.x_rate
+if rate:
+    last = env['x_trade_conversion'].search([], order='x_date desc, id desc', limit=1).x_rate
+    message = ''
+    if last and abs(rate - last) &gt; last * 0.15:
+        message = 'You entered %s rupees for 1 AED. The last rate used was %s. Check it before you save.' % ('{:,.2f}'.format(rate), '{:,.2f}'.format(last))
+    elif not last and not 15 &lt;= rate &lt;= 40:
+        message = 'You entered %s rupees for 1 AED. It is usually around 25. Check it before you save.' % '{:,.2f}'.format(rate)
+    if message:
+        action = {'warning': {'title': 'Is this rate right?', 'message': message}}</field>
+        <field name="usage">base_automation</field>
+        <field name="base_automation_id" ref="auto_rate_conversion"/>
+    </record>
+    <record id="auto_rate_investment" model="base.automation">
+        <field name="name">Partner Trade: rate investment</field>
+        <field name="model_id" ref="model_x_trade_investment"/>
+        <field name="trigger">on_change</field>
+        <field name="on_change_field_ids" eval="[(6, 0, [ref('field_x_trade_investment__x_rate')])]"/>
+    </record>
+    <record id="auto_code_rate_investment" model="ir.actions.server">
+        <field name="name">Partner Trade: rate investment</field>
+        <field name="model_id" ref="model_x_trade_investment"/>
+        <field name="state">code</field>
+        <field name="code">rate = record.x_rate
+if rate:
+    last = env['x_trade_conversion'].search([], order='x_date desc, id desc', limit=1).x_rate
+    message = ''
+    if last and abs(rate - last) &gt; last * 0.15:
+        message = 'You entered %s rupees for 1 AED. The last rate used was %s. Check it before you save.' % ('{:,.2f}'.format(rate), '{:,.2f}'.format(last))
+    elif not last and not 15 &lt;= rate &lt;= 40:
+        message = 'You entered %s rupees for 1 AED. It is usually around 25. Check it before you save.' % '{:,.2f}'.format(rate)
+    if message:
+        action = {'warning': {'title': 'Is this rate right?', 'message': message}}</field>
+        <field name="usage">base_automation</field>
+        <field name="base_automation_id" ref="auto_rate_investment"/>
+    </record>
+    <record id="auto_rate_payout" model="base.automation">
+        <field name="name">Partner Trade: rate payout</field>
+        <field name="model_id" ref="model_x_trade_payout"/>
+        <field name="trigger">on_change</field>
+        <field name="on_change_field_ids" eval="[(6, 0, [ref('field_x_trade_payout__x_rate')])]"/>
+    </record>
+    <record id="auto_code_rate_payout" model="ir.actions.server">
+        <field name="name">Partner Trade: rate payout</field>
+        <field name="model_id" ref="model_x_trade_payout"/>
+        <field name="state">code</field>
+        <field name="code">rate = record.x_rate
+if rate:
+    last = env['x_trade_conversion'].search([], order='x_date desc, id desc', limit=1).x_rate
+    message = ''
+    if last and abs(rate - last) &gt; last * 0.15:
+        message = 'You entered %s rupees for 1 AED. The last rate used was %s. Check it before you save.' % ('{:,.2f}'.format(rate), '{:,.2f}'.format(last))
+    elif not last and not 15 &lt;= rate &lt;= 40:
+        message = 'You entered %s rupees for 1 AED. It is usually around 25. Check it before you save.' % '{:,.2f}'.format(rate)
+    if message:
+        action = {'warning': {'title': 'Is this rate right?', 'message': message}}</field>
+        <field name="usage">base_automation</field>
+        <field name="base_automation_id" ref="auto_rate_payout"/>
+    </record>
+    <record id="auto_rate_loan" model="base.automation">
+        <field name="name">Partner Trade: rate loan</field>
+        <field name="model_id" ref="model_x_trade_loan"/>
+        <field name="trigger">on_change</field>
+        <field name="on_change_field_ids" eval="[(6, 0, [ref('field_x_trade_loan__x_rate')])]"/>
+    </record>
+    <record id="auto_code_rate_loan" model="ir.actions.server">
+        <field name="name">Partner Trade: rate loan</field>
+        <field name="model_id" ref="model_x_trade_loan"/>
+        <field name="state">code</field>
+        <field name="code">rate = record.x_rate
+if rate:
+    last = env['x_trade_conversion'].search([], order='x_date desc, id desc', limit=1).x_rate
+    message = ''
+    if last and abs(rate - last) &gt; last * 0.15:
+        message = 'You entered %s rupees for 1 AED. The last rate used was %s. Check it before you save.' % ('{:,.2f}'.format(rate), '{:,.2f}'.format(last))
+    elif not last and not 15 &lt;= rate &lt;= 40:
+        message = 'You entered %s rupees for 1 AED. It is usually around 25. Check it before you save.' % '{:,.2f}'.format(rate)
+    if message:
+        action = {'warning': {'title': 'Is this rate right?', 'message': message}}</field>
+        <field name="usage">base_automation</field>
+        <field name="base_automation_id" ref="auto_rate_loan"/>
+    </record>
+    <record id="auto_rate_loan_repayment" model="base.automation">
+        <field name="name">Partner Trade: rate loan repayment</field>
+        <field name="model_id" ref="model_x_trade_loan_repayment"/>
+        <field name="trigger">on_change</field>
+        <field name="on_change_field_ids" eval="[(6, 0, [ref('field_x_trade_loan_repayment__x_rate')])]"/>
+    </record>
+    <record id="auto_code_rate_loan_repayment" model="ir.actions.server">
+        <field name="name">Partner Trade: rate loan repayment</field>
+        <field name="model_id" ref="model_x_trade_loan_repayment"/>
+        <field name="state">code</field>
+        <field name="code">rate = record.x_rate
+if rate:
+    last = env['x_trade_conversion'].search([], order='x_date desc, id desc', limit=1).x_rate
+    message = ''
+    if last and abs(rate - last) &gt; last * 0.15:
+        message = 'You entered %s rupees for 1 AED. The last rate used was %s. Check it before you save.' % ('{:,.2f}'.format(rate), '{:,.2f}'.format(last))
+    elif not last and not 15 &lt;= rate &lt;= 40:
+        message = 'You entered %s rupees for 1 AED. It is usually around 25. Check it before you save.' % '{:,.2f}'.format(rate)
+    if message:
+        action = {'warning': {'title': 'Is this rate right?', 'message': message}}</field>
+        <field name="usage">base_automation</field>
+        <field name="base_automation_id" ref="auto_rate_loan_repayment"/>
+    </record>
+</odoo>

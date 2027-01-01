@@ -1,0 +1,1525 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="field_x_trade_partner__x_name" model="ir.model.fields">
+        <field name="name">x_name</field>
+        <field name="model_id" ref="model_x_trade_partner"/>
+        <field name="field_description">Name</field>
+        <field name="ttype">char</field>
+        <field name="tracking" eval="100"/>
+        <field name="copied" eval="True"/>
+        <field name="required" eval="True"/>
+    </record>
+    <record id="field_x_trade_partner__x_phone" model="ir.model.fields">
+        <field name="name">x_phone</field>
+        <field name="model_id" ref="model_x_trade_partner"/>
+        <field name="field_description">Phone</field>
+        <field name="ttype">char</field>
+        <field name="tracking" eval="100"/>
+        <field name="copied" eval="True"/>
+    </record>
+    <record id="field_x_trade_partner__x_email" model="ir.model.fields">
+        <field name="name">x_email</field>
+        <field name="model_id" ref="model_x_trade_partner"/>
+        <field name="field_description">Email</field>
+        <field name="ttype">char</field>
+        <field name="tracking" eval="100"/>
+        <field name="copied" eval="True"/>
+    </record>
+    <record id="field_x_trade_partner__x_note" model="ir.model.fields">
+        <field name="name">x_note</field>
+        <field name="model_id" ref="model_x_trade_partner"/>
+        <field name="field_description">Note</field>
+        <field name="ttype">text</field>
+        <field name="tracking" eval="100"/>
+        <field name="copied" eval="True"/>
+    </record>
+    <record id="field_x_trade_partner__x_active" model="ir.model.fields">
+        <field name="name">x_active</field>
+        <field name="model_id" ref="model_x_trade_partner"/>
+        <field name="field_description">Active</field>
+        <field name="ttype">boolean</field>
+        <field name="tracking" eval="100"/>
+        <field name="copied" eval="True"/>
+    </record>
+    <record id="field_x_trade_partner__x_is_leaving" model="ir.model.fields">
+        <field name="name">x_is_leaving</field>
+        <field name="model_id" ref="model_x_trade_partner"/>
+        <field name="field_description">Leaving</field>
+        <field name="ttype">boolean</field>
+        <field name="help">Paid out, but still has a share in trades that are open.</field>
+        <field name="tracking" eval="100"/>
+        <field name="copied" eval="False"/>
+    </record>
+    <record id="field_x_trade_investment__x_partner_id" model="ir.model.fields">
+        <field name="name">x_partner_id</field>
+        <field name="model_id" ref="model_x_trade_investment"/>
+        <field name="field_description">Partner</field>
+        <field name="ttype">many2one</field>
+        <field name="relation">x_trade_partner</field>
+        <field name="on_delete">cascade</field>
+        <field name="copied" eval="True"/>
+        <field name="required" eval="True"/>
+    </record>
+    <record id="field_x_trade_investment__x_move_type" model="ir.model.fields">
+        <field name="name">x_move_type</field>
+        <field name="model_id" ref="model_x_trade_investment"/>
+        <field name="field_description">Type</field>
+        <field name="ttype">selection</field>
+        <field name="selection">[('in', 'Investment'), ('out', 'Capital Withdrawal')]</field>
+        <field name="copied" eval="True"/>
+    </record>
+    <record id="field_x_trade_investment__x_rate" model="ir.model.fields">
+        <field name="name">x_rate</field>
+        <field name="model_id" ref="model_x_trade_investment"/>
+        <field name="field_description">INR per 1 AED</field>
+        <field name="ttype">float</field>
+        <field name="help">Only for INR: how many rupees make one dirham.</field>
+        <field name="copied" eval="True"/>
+    </record>
+    <record id="field_x_trade_investment__x_note" model="ir.model.fields">
+        <field name="name">x_note</field>
+        <field name="model_id" ref="model_x_trade_investment"/>
+        <field name="field_description">Note</field>
+        <field name="ttype">char</field>
+        <field name="copied" eval="True"/>
+    </record>
+    <record id="field_x_trade_investment__x_payout_id" model="ir.model.fields">
+        <field name="name">x_payout_id</field>
+        <field name="model_id" ref="model_x_trade_investment"/>
+        <field name="field_description">Reinvested Profit</field>
+        <field name="ttype">many2one</field>
+        <field name="relation">x_trade_payout</field>
+        <field name="on_delete">restrict</field>
+        <field name="copied" eval="True"/>
+    </record>
+    <record id="field_x_trade_payout__x_partner_id" model="ir.model.fields">
+        <field name="name">x_partner_id</field>
+        <field name="model_id" ref="model_x_trade_payout"/>
+        <field name="field_description">Partner</field>
+        <field name="ttype">many2one</field>
+        <field name="relation">x_trade_partner</field>
+        <field name="on_delete">restrict</field>
+        <field name="copied" eval="True"/>
+        <field name="required" eval="True"/>
+    </record>
+    <record id="field_x_trade_payout__x_payout_type" model="ir.model.fields">
+        <field name="name">x_payout_type</field>
+        <field name="model_id" ref="model_x_trade_payout"/>
+        <field name="field_description">Type</field>
+        <field name="ttype">selection</field>
+        <field name="help">Withdrawn: the partner took the money.
+Reinvested: the profit is added to the investment of the partner from this date.
+Loss Deducted: the share of the losses was kept back from the investment when the partner left.</field>
+        <field name="selection">[('withdraw', 'Withdrawn'), ('reinvest', 'Reinvested'), ('loss', 'Loss Deducted')]</field>
+        <field name="copied" eval="True"/>
+    </record>
+    <record id="field_x_trade_payout__x_rate" model="ir.model.fields">
+        <field name="name">x_rate</field>
+        <field name="model_id" ref="model_x_trade_payout"/>
+        <field name="field_description">INR per 1 AED</field>
+        <field name="ttype">float</field>
+        <field name="help">Only when the partner was paid in rupees.</field>
+        <field name="copied" eval="True"/>
+    </record>
+    <record id="field_x_trade_payout__x_note" model="ir.model.fields">
+        <field name="name">x_note</field>
+        <field name="model_id" ref="model_x_trade_payout"/>
+        <field name="field_description">Note</field>
+        <field name="ttype">char</field>
+        <field name="copied" eval="True"/>
+    </record>
+    <record id="field_x_trade_deal__x_ref" model="ir.model.fields">
+        <field name="name">x_ref</field>
+        <field name="model_id" ref="model_x_trade_deal"/>
+        <field name="field_description">Reference</field>
+        <field name="ttype">char</field>
+        <field name="copied" eval="False"/>
+    </record>
+    <record id="field_x_trade_deal__x_title" model="ir.model.fields">
+        <field name="name">x_title</field>
+        <field name="model_id" ref="model_x_trade_deal"/>
+        <field name="field_description">Description</field>
+        <field name="ttype">char</field>
+        <field name="help">Short text that identifies this trade.</field>
+        <field name="tracking" eval="100"/>
+        <field name="copied" eval="True"/>
+        <field name="required" eval="True"/>
+    </record>
+    <record id="field_x_trade_deal__x_state" model="ir.model.fields">
+        <field name="name">x_state</field>
+        <field name="model_id" ref="model_x_trade_deal"/>
+        <field name="field_description">State</field>
+        <field name="ttype">selection</field>
+        <field name="selection">[('open', 'Open'), ('done', 'Closed'), ('cancel', 'Cancelled')]</field>
+        <field name="copied" eval="False"/>
+    </record>
+    <record id="field_x_trade_deal__x_date_closed" model="ir.model.fields">
+        <field name="name">x_date_closed</field>
+        <field name="model_id" ref="model_x_trade_deal"/>
+        <field name="field_description">Date Closed</field>
+        <field name="ttype">date</field>
+        <field name="copied" eval="False"/>
+    </record>
+    <record id="field_x_trade_deal__x_note" model="ir.model.fields">
+        <field name="name">x_note</field>
+        <field name="model_id" ref="model_x_trade_deal"/>
+        <field name="field_description">Note</field>
+        <field name="ttype">text</field>
+        <field name="tracking" eval="100"/>
+        <field name="copied" eval="True"/>
+    </record>
+    <record id="field_x_trade_line__x_deal_id" model="ir.model.fields">
+        <field name="name">x_deal_id</field>
+        <field name="model_id" ref="model_x_trade_line"/>
+        <field name="field_description">Trade</field>
+        <field name="ttype">many2one</field>
+        <field name="relation">x_trade_deal</field>
+        <field name="on_delete">cascade</field>
+        <field name="copied" eval="True"/>
+        <field name="required" eval="True"/>
+    </record>
+    <record id="field_x_trade_line__x_line_type" model="ir.model.fields">
+        <field name="name">x_line_type</field>
+        <field name="model_id" ref="model_x_trade_line"/>
+        <field name="field_description">Line Type</field>
+        <field name="ttype">selection</field>
+        <field name="selection">[('purchase', 'Purchase'), ('purchase_expense', 'Purchase Expense'), ('sale', 'Sale'), ('sale_expense', 'Sale Expense')]</field>
+        <field name="copied" eval="True"/>
+    </record>
+    <record id="field_x_trade_line__x_name" model="ir.model.fields">
+        <field name="name">x_name</field>
+        <field name="model_id" ref="model_x_trade_line"/>
+        <field name="field_description">Description</field>
+        <field name="ttype">text</field>
+        <field name="copied" eval="True"/>
+    </record>
+    <record id="field_x_trade_conversion__x_deal_id" model="ir.model.fields">
+        <field name="name">x_deal_id</field>
+        <field name="model_id" ref="model_x_trade_conversion"/>
+        <field name="field_description">Trade</field>
+        <field name="ttype">many2one</field>
+        <field name="relation">x_trade_deal</field>
+        <field name="on_delete">cascade</field>
+        <field name="copied" eval="True"/>
+        <field name="required" eval="True"/>
+    </record>
+    <record id="field_x_trade_conversion__x_note" model="ir.model.fields">
+        <field name="name">x_note</field>
+        <field name="model_id" ref="model_x_trade_conversion"/>
+        <field name="field_description">Note</field>
+        <field name="ttype">char</field>
+        <field name="copied" eval="True"/>
+    </record>
+    <record id="field_x_trade_conversion__x_rate" model="ir.model.fields">
+        <field name="name">x_rate</field>
+        <field name="model_id" ref="model_x_trade_conversion"/>
+        <field name="field_description">Rate (INR per 1 AED)</field>
+        <field name="ttype">float</field>
+        <field name="help">How many rupees were paid for one dirham in this conversion.</field>
+        <field name="copied" eval="True"/>
+    </record>
+    <record id="field_x_trade_share__x_deal_id" model="ir.model.fields">
+        <field name="name">x_deal_id</field>
+        <field name="model_id" ref="model_x_trade_share"/>
+        <field name="field_description">Trade</field>
+        <field name="ttype">many2one</field>
+        <field name="relation">x_trade_deal</field>
+        <field name="on_delete">cascade</field>
+        <field name="copied" eval="True"/>
+        <field name="required" eval="True"/>
+    </record>
+    <record id="field_x_trade_share__x_partner_id" model="ir.model.fields">
+        <field name="name">x_partner_id</field>
+        <field name="model_id" ref="model_x_trade_share"/>
+        <field name="field_description">Partner</field>
+        <field name="ttype">many2one</field>
+        <field name="relation">x_trade_partner</field>
+        <field name="on_delete">restrict</field>
+        <field name="copied" eval="True"/>
+        <field name="required" eval="True"/>
+    </record>
+    <record id="field_x_trade_loan__x_ref" model="ir.model.fields">
+        <field name="name">x_ref</field>
+        <field name="model_id" ref="model_x_trade_loan"/>
+        <field name="field_description">Reference</field>
+        <field name="ttype">char</field>
+        <field name="copied" eval="False"/>
+    </record>
+    <record id="field_x_trade_loan__x_lender_type" model="ir.model.fields">
+        <field name="name">x_lender_type</field>
+        <field name="model_id" ref="model_x_trade_loan"/>
+        <field name="field_description">Borrowed From</field>
+        <field name="ttype">selection</field>
+        <field name="selection">[('partner', 'A partner'), ('other', 'Someone else')]</field>
+        <field name="tracking" eval="100"/>
+        <field name="copied" eval="True"/>
+    </record>
+    <record id="field_x_trade_loan__x_lender_partner_id" model="ir.model.fields">
+        <field name="name">x_lender_partner_id</field>
+        <field name="model_id" ref="model_x_trade_loan"/>
+        <field name="field_description">Lending Partner</field>
+        <field name="ttype">many2one</field>
+        <field name="relation">x_trade_partner</field>
+        <field name="on_delete">restrict</field>
+        <field name="tracking" eval="100"/>
+        <field name="copied" eval="True"/>
+    </record>
+    <record id="field_x_trade_loan__x_lender_name" model="ir.model.fields">
+        <field name="name">x_lender_name</field>
+        <field name="model_id" ref="model_x_trade_loan"/>
+        <field name="field_description">Lender's Name</field>
+        <field name="ttype">char</field>
+        <field name="tracking" eval="100"/>
+        <field name="copied" eval="True"/>
+    </record>
+    <record id="field_x_trade_loan__x_lender_phone" model="ir.model.fields">
+        <field name="name">x_lender_phone</field>
+        <field name="model_id" ref="model_x_trade_loan"/>
+        <field name="field_description">Lender's Phone</field>
+        <field name="ttype">char</field>
+        <field name="tracking" eval="100"/>
+        <field name="copied" eval="True"/>
+    </record>
+    <record id="field_x_trade_loan__x_care_of_partner_id" model="ir.model.fields">
+        <field name="name">x_care_of_partner_id</field>
+        <field name="model_id" ref="model_x_trade_loan"/>
+        <field name="field_description">Care Of</field>
+        <field name="ttype">many2one</field>
+        <field name="help">The partner through whom the money was borrowed.</field>
+        <field name="relation">x_trade_partner</field>
+        <field name="on_delete">restrict</field>
+        <field name="tracking" eval="100"/>
+        <field name="copied" eval="True"/>
+    </record>
+    <record id="field_x_trade_loan__x_due_date" model="ir.model.fields">
+        <field name="name">x_due_date</field>
+        <field name="model_id" ref="model_x_trade_loan"/>
+        <field name="field_description">Return By</field>
+        <field name="ttype">date</field>
+        <field name="help">The date on which the money was promised back.</field>
+        <field name="tracking" eval="100"/>
+        <field name="copied" eval="True"/>
+    </record>
+    <record id="field_x_trade_loan__x_rate" model="ir.model.fields">
+        <field name="name">x_rate</field>
+        <field name="model_id" ref="model_x_trade_loan"/>
+        <field name="field_description">INR per 1 AED</field>
+        <field name="ttype">float</field>
+        <field name="help">Only for INR: the rate at which the rupees became dirhams.</field>
+        <field name="tracking" eval="100"/>
+        <field name="copied" eval="True"/>
+    </record>
+    <record id="field_x_trade_loan__x_note" model="ir.model.fields">
+        <field name="name">x_note</field>
+        <field name="model_id" ref="model_x_trade_loan"/>
+        <field name="field_description">Note</field>
+        <field name="ttype">text</field>
+        <field name="tracking" eval="100"/>
+        <field name="copied" eval="True"/>
+    </record>
+    <record id="field_x_trade_loan_repayment__x_loan_id" model="ir.model.fields">
+        <field name="name">x_loan_id</field>
+        <field name="model_id" ref="model_x_trade_loan_repayment"/>
+        <field name="field_description">Loan</field>
+        <field name="ttype">many2one</field>
+        <field name="relation">x_trade_loan</field>
+        <field name="on_delete">cascade</field>
+        <field name="copied" eval="True"/>
+        <field name="required" eval="True"/>
+    </record>
+    <record id="field_x_trade_loan_repayment__x_rate" model="ir.model.fields">
+        <field name="name">x_rate</field>
+        <field name="model_id" ref="model_x_trade_loan_repayment"/>
+        <field name="field_description">INR per 1 AED</field>
+        <field name="ttype">float</field>
+        <field name="copied" eval="True"/>
+    </record>
+    <record id="field_x_trade_loan_repayment__x_note" model="ir.model.fields">
+        <field name="name">x_note</field>
+        <field name="model_id" ref="model_x_trade_loan_repayment"/>
+        <field name="field_description">Note</field>
+        <field name="ttype">char</field>
+        <field name="copied" eval="True"/>
+    </record>
+    <record id="field_x_trade_partner__x_currency_aed_id" model="ir.model.fields">
+        <field name="name">x_currency_aed_id</field>
+        <field name="model_id" ref="model_x_trade_partner"/>
+        <field name="field_description">Currency Aed</field>
+        <field name="ttype">many2one</field>
+        <field name="relation">res.currency</field>
+        <field name="on_delete">set null</field>
+        <field name="copied" eval="False"/>
+        <field name="compute">for r in self:
+    r['x_currency_aed_id'] = self.env.ref('base.AED')</field>
+        <field name="depends"></field>
+        <field name="store" eval="False"/>
+        <field name="readonly" eval="True"/>
+    </record>
+    <record id="field_x_trade_investment__x_currency_id" model="ir.model.fields">
+        <field name="name">x_currency_id</field>
+        <field name="model_id" ref="model_x_trade_investment"/>
+        <field name="field_description">Currency</field>
+        <field name="ttype">many2one</field>
+        <field name="relation">res.currency</field>
+        <field name="on_delete">restrict</field>
+        <field name="copied" eval="True"/>
+        <field name="compute">for r in self:
+    if not r['x_currency_id']:
+        r['x_currency_id'] = self.env.ref('base.AED')</field>
+        <field name="depends">create_uid</field>
+        <field name="store" eval="True"/>
+        <field name="readonly" eval="False"/>
+    </record>
+    <record id="field_x_trade_investment__x_currency_aed_id" model="ir.model.fields">
+        <field name="name">x_currency_aed_id</field>
+        <field name="model_id" ref="model_x_trade_investment"/>
+        <field name="field_description">Currency Aed</field>
+        <field name="ttype">many2one</field>
+        <field name="relation">res.currency</field>
+        <field name="on_delete">set null</field>
+        <field name="copied" eval="False"/>
+        <field name="compute">for r in self:
+    r['x_currency_aed_id'] = self.env.ref('base.AED')</field>
+        <field name="depends"></field>
+        <field name="store" eval="False"/>
+        <field name="readonly" eval="True"/>
+    </record>
+    <record id="field_x_trade_payout__x_currency_id" model="ir.model.fields">
+        <field name="name">x_currency_id</field>
+        <field name="model_id" ref="model_x_trade_payout"/>
+        <field name="field_description">Currency</field>
+        <field name="ttype">many2one</field>
+        <field name="relation">res.currency</field>
+        <field name="on_delete">restrict</field>
+        <field name="copied" eval="True"/>
+        <field name="compute">for r in self:
+    if not r['x_currency_id']:
+        r['x_currency_id'] = self.env.ref('base.AED')</field>
+        <field name="depends">create_uid</field>
+        <field name="store" eval="True"/>
+        <field name="readonly" eval="False"/>
+    </record>
+    <record id="field_x_trade_payout__x_currency_aed_id" model="ir.model.fields">
+        <field name="name">x_currency_aed_id</field>
+        <field name="model_id" ref="model_x_trade_payout"/>
+        <field name="field_description">Currency Aed</field>
+        <field name="ttype">many2one</field>
+        <field name="relation">res.currency</field>
+        <field name="on_delete">set null</field>
+        <field name="copied" eval="False"/>
+        <field name="compute">for r in self:
+    r['x_currency_aed_id'] = self.env.ref('base.AED')</field>
+        <field name="depends"></field>
+        <field name="store" eval="False"/>
+        <field name="readonly" eval="True"/>
+    </record>
+    <record id="field_x_trade_deal__x_currency_aed_id" model="ir.model.fields">
+        <field name="name">x_currency_aed_id</field>
+        <field name="model_id" ref="model_x_trade_deal"/>
+        <field name="field_description">Currency Aed</field>
+        <field name="ttype">many2one</field>
+        <field name="relation">res.currency</field>
+        <field name="on_delete">set null</field>
+        <field name="copied" eval="False"/>
+        <field name="compute">for r in self:
+    r['x_currency_aed_id'] = self.env.ref('base.AED')</field>
+        <field name="depends"></field>
+        <field name="store" eval="False"/>
+        <field name="readonly" eval="True"/>
+    </record>
+    <record id="field_x_trade_deal__x_currency_inr_id" model="ir.model.fields">
+        <field name="name">x_currency_inr_id</field>
+        <field name="model_id" ref="model_x_trade_deal"/>
+        <field name="field_description">Currency Inr</field>
+        <field name="ttype">many2one</field>
+        <field name="relation">res.currency</field>
+        <field name="on_delete">set null</field>
+        <field name="copied" eval="False"/>
+        <field name="compute">for r in self:
+    r['x_currency_inr_id'] = self.env.ref('base.INR')</field>
+        <field name="depends"></field>
+        <field name="store" eval="False"/>
+        <field name="readonly" eval="True"/>
+    </record>
+    <record id="field_x_trade_conversion__x_currency_inr_id" model="ir.model.fields">
+        <field name="name">x_currency_inr_id</field>
+        <field name="model_id" ref="model_x_trade_conversion"/>
+        <field name="field_description">Currency Inr</field>
+        <field name="ttype">many2one</field>
+        <field name="relation">res.currency</field>
+        <field name="on_delete">set null</field>
+        <field name="copied" eval="False"/>
+        <field name="compute">for r in self:
+    r['x_currency_inr_id'] = self.env.ref('base.INR')</field>
+        <field name="depends"></field>
+        <field name="store" eval="False"/>
+        <field name="readonly" eval="True"/>
+    </record>
+    <record id="field_x_trade_conversion__x_currency_aed_id" model="ir.model.fields">
+        <field name="name">x_currency_aed_id</field>
+        <field name="model_id" ref="model_x_trade_conversion"/>
+        <field name="field_description">Currency Aed</field>
+        <field name="ttype">many2one</field>
+        <field name="relation">res.currency</field>
+        <field name="on_delete">set null</field>
+        <field name="copied" eval="False"/>
+        <field name="compute">for r in self:
+    r['x_currency_aed_id'] = self.env.ref('base.AED')</field>
+        <field name="depends"></field>
+        <field name="store" eval="False"/>
+        <field name="readonly" eval="True"/>
+    </record>
+    <record id="field_x_trade_share__x_currency_aed_id" model="ir.model.fields">
+        <field name="name">x_currency_aed_id</field>
+        <field name="model_id" ref="model_x_trade_share"/>
+        <field name="field_description">Currency Aed</field>
+        <field name="ttype">many2one</field>
+        <field name="relation">res.currency</field>
+        <field name="on_delete">set null</field>
+        <field name="copied" eval="False"/>
+        <field name="compute">for r in self:
+    r['x_currency_aed_id'] = self.env.ref('base.AED')</field>
+        <field name="depends"></field>
+        <field name="store" eval="False"/>
+        <field name="readonly" eval="True"/>
+    </record>
+    <record id="field_x_trade_loan__x_currency_id" model="ir.model.fields">
+        <field name="name">x_currency_id</field>
+        <field name="model_id" ref="model_x_trade_loan"/>
+        <field name="field_description">Currency</field>
+        <field name="ttype">many2one</field>
+        <field name="relation">res.currency</field>
+        <field name="on_delete">restrict</field>
+        <field name="tracking" eval="100"/>
+        <field name="copied" eval="True"/>
+        <field name="compute">for r in self:
+    if not r['x_currency_id']:
+        r['x_currency_id'] = self.env.ref('base.AED')</field>
+        <field name="depends">create_uid</field>
+        <field name="store" eval="True"/>
+        <field name="readonly" eval="False"/>
+    </record>
+    <record id="field_x_trade_loan__x_currency_aed_id" model="ir.model.fields">
+        <field name="name">x_currency_aed_id</field>
+        <field name="model_id" ref="model_x_trade_loan"/>
+        <field name="field_description">Currency Aed</field>
+        <field name="ttype">many2one</field>
+        <field name="relation">res.currency</field>
+        <field name="on_delete">set null</field>
+        <field name="copied" eval="False"/>
+        <field name="compute">for r in self:
+    r['x_currency_aed_id'] = self.env.ref('base.AED')</field>
+        <field name="depends"></field>
+        <field name="store" eval="False"/>
+        <field name="readonly" eval="True"/>
+    </record>
+    <record id="field_x_trade_loan_repayment__x_currency_aed_id" model="ir.model.fields">
+        <field name="name">x_currency_aed_id</field>
+        <field name="model_id" ref="model_x_trade_loan_repayment"/>
+        <field name="field_description">Currency Aed</field>
+        <field name="ttype">many2one</field>
+        <field name="relation">res.currency</field>
+        <field name="on_delete">set null</field>
+        <field name="copied" eval="False"/>
+        <field name="compute">for r in self:
+    r['x_currency_aed_id'] = self.env.ref('base.AED')</field>
+        <field name="depends"></field>
+        <field name="store" eval="False"/>
+        <field name="readonly" eval="True"/>
+    </record>
+    <record id="field_x_trade_line__x_currency_id" model="ir.model.fields">
+        <field name="name">x_currency_id</field>
+        <field name="model_id" ref="model_x_trade_line"/>
+        <field name="field_description">Currency</field>
+        <field name="ttype">many2one</field>
+        <field name="relation">res.currency</field>
+        <field name="on_delete">set null</field>
+        <field name="copied" eval="False"/>
+        <field name="compute">i = self.env.ref('base.INR')
+a = self.env.ref('base.AED')
+for r in self:
+    r['x_currency_id'] = i if r.x_line_type in ('sale', 'sale_expense') else a</field>
+        <field name="depends">x_line_type</field>
+        <field name="store" eval="False"/>
+        <field name="readonly" eval="True"/>
+    </record>
+    <record id="field_x_trade_loan_repayment__x_currency_id" model="ir.model.fields">
+        <field name="name">x_currency_id</field>
+        <field name="model_id" ref="model_x_trade_loan_repayment"/>
+        <field name="field_description">Currency</field>
+        <field name="ttype">many2one</field>
+        <field name="relation">res.currency</field>
+        <field name="on_delete">set null</field>
+        <field name="copied" eval="False"/>
+        <field name="compute">for r in self:
+    r['x_currency_id'] = r.x_loan_id.x_currency_id</field>
+        <field name="depends">x_loan_id.x_currency_id</field>
+        <field name="store" eval="False"/>
+        <field name="readonly" eval="True"/>
+    </record>
+    <record id="field_x_trade_investment__x_amount" model="ir.model.fields">
+        <field name="name">x_amount</field>
+        <field name="model_id" ref="model_x_trade_investment"/>
+        <field name="field_description">Amount</field>
+        <field name="ttype">monetary</field>
+        <field name="currency_field">x_currency_id</field>
+        <field name="copied" eval="True"/>
+    </record>
+    <record id="field_x_trade_payout__x_amount" model="ir.model.fields">
+        <field name="name">x_amount</field>
+        <field name="model_id" ref="model_x_trade_payout"/>
+        <field name="field_description">Amount</field>
+        <field name="ttype">monetary</field>
+        <field name="currency_field">x_currency_id</field>
+        <field name="copied" eval="True"/>
+    </record>
+    <record id="field_x_trade_line__x_amount" model="ir.model.fields">
+        <field name="name">x_amount</field>
+        <field name="model_id" ref="model_x_trade_line"/>
+        <field name="field_description">Amount</field>
+        <field name="ttype">monetary</field>
+        <field name="currency_field">x_currency_id</field>
+        <field name="copied" eval="True"/>
+    </record>
+    <record id="field_x_trade_conversion__x_amount_inr" model="ir.model.fields">
+        <field name="name">x_amount_inr</field>
+        <field name="model_id" ref="model_x_trade_conversion"/>
+        <field name="field_description">Amount (INR)</field>
+        <field name="ttype">monetary</field>
+        <field name="currency_field">x_currency_inr_id</field>
+        <field name="copied" eval="True"/>
+    </record>
+    <record id="field_x_trade_share__x_invested_aed" model="ir.model.fields">
+        <field name="name">x_invested_aed</field>
+        <field name="model_id" ref="model_x_trade_share"/>
+        <field name="field_description">Invested (AED)</field>
+        <field name="ttype">monetary</field>
+        <field name="currency_field">x_currency_aed_id</field>
+        <field name="copied" eval="True"/>
+    </record>
+    <record id="field_x_trade_loan__x_amount" model="ir.model.fields">
+        <field name="name">x_amount</field>
+        <field name="model_id" ref="model_x_trade_loan"/>
+        <field name="field_description">Amount Borrowed</field>
+        <field name="ttype">monetary</field>
+        <field name="currency_field">x_currency_id</field>
+        <field name="tracking" eval="100"/>
+        <field name="copied" eval="True"/>
+    </record>
+    <record id="field_x_trade_loan_repayment__x_amount" model="ir.model.fields">
+        <field name="name">x_amount</field>
+        <field name="model_id" ref="model_x_trade_loan_repayment"/>
+        <field name="field_description">Amount Returned</field>
+        <field name="ttype">monetary</field>
+        <field name="currency_field">x_currency_id</field>
+        <field name="copied" eval="True"/>
+    </record>
+    <record id="field_x_trade_partner__x_investment_ids" model="ir.model.fields">
+        <field name="name">x_investment_ids</field>
+        <field name="model_id" ref="model_x_trade_partner"/>
+        <field name="field_description">Investments</field>
+        <field name="ttype">one2many</field>
+        <field name="relation">x_trade_investment</field>
+        <field name="relation_field">x_partner_id</field>
+        <field name="copied" eval="False"/>
+    </record>
+    <record id="field_x_trade_partner__x_share_ids" model="ir.model.fields">
+        <field name="name">x_share_ids</field>
+        <field name="model_id" ref="model_x_trade_partner"/>
+        <field name="field_description">Profit Shares</field>
+        <field name="ttype">one2many</field>
+        <field name="relation">x_trade_share</field>
+        <field name="relation_field">x_partner_id</field>
+        <field name="copied" eval="False"/>
+    </record>
+    <record id="field_x_trade_partner__x_payout_ids" model="ir.model.fields">
+        <field name="name">x_payout_ids</field>
+        <field name="model_id" ref="model_x_trade_partner"/>
+        <field name="field_description">Profit Withdrawals</field>
+        <field name="ttype">one2many</field>
+        <field name="relation">x_trade_payout</field>
+        <field name="relation_field">x_partner_id</field>
+        <field name="copied" eval="False"/>
+    </record>
+    <record id="field_x_trade_payout__x_investment_ids" model="ir.model.fields">
+        <field name="name">x_investment_ids</field>
+        <field name="model_id" ref="model_x_trade_payout"/>
+        <field name="field_description">Investment</field>
+        <field name="ttype">one2many</field>
+        <field name="relation">x_trade_investment</field>
+        <field name="relation_field">x_payout_id</field>
+        <field name="copied" eval="False"/>
+    </record>
+    <record id="field_x_trade_deal__x_purchase_line_ids" model="ir.model.fields">
+        <field name="name">x_purchase_line_ids</field>
+        <field name="model_id" ref="model_x_trade_deal"/>
+        <field name="field_description">Purchases</field>
+        <field name="ttype">one2many</field>
+        <field name="relation">x_trade_line</field>
+        <field name="relation_field">x_deal_id</field>
+        <field name="domain">[('x_line_type', '=', 'purchase')]</field>
+        <field name="copied" eval="True"/>
+    </record>
+    <record id="field_x_trade_deal__x_purchase_expense_ids" model="ir.model.fields">
+        <field name="name">x_purchase_expense_ids</field>
+        <field name="model_id" ref="model_x_trade_deal"/>
+        <field name="field_description">Purchase Expenses</field>
+        <field name="ttype">one2many</field>
+        <field name="relation">x_trade_line</field>
+        <field name="relation_field">x_deal_id</field>
+        <field name="domain">[('x_line_type', '=', 'purchase_expense')]</field>
+        <field name="copied" eval="True"/>
+    </record>
+    <record id="field_x_trade_deal__x_sale_line_ids" model="ir.model.fields">
+        <field name="name">x_sale_line_ids</field>
+        <field name="model_id" ref="model_x_trade_deal"/>
+        <field name="field_description">Sales</field>
+        <field name="ttype">one2many</field>
+        <field name="relation">x_trade_line</field>
+        <field name="relation_field">x_deal_id</field>
+        <field name="domain">[('x_line_type', '=', 'sale')]</field>
+        <field name="copied" eval="False"/>
+    </record>
+    <record id="field_x_trade_deal__x_sale_expense_ids" model="ir.model.fields">
+        <field name="name">x_sale_expense_ids</field>
+        <field name="model_id" ref="model_x_trade_deal"/>
+        <field name="field_description">Sale Expenses</field>
+        <field name="ttype">one2many</field>
+        <field name="relation">x_trade_line</field>
+        <field name="relation_field">x_deal_id</field>
+        <field name="domain">[('x_line_type', '=', 'sale_expense')]</field>
+        <field name="copied" eval="False"/>
+    </record>
+    <record id="field_x_trade_deal__x_conversion_ids" model="ir.model.fields">
+        <field name="name">x_conversion_ids</field>
+        <field name="model_id" ref="model_x_trade_deal"/>
+        <field name="field_description">Conversions</field>
+        <field name="ttype">one2many</field>
+        <field name="relation">x_trade_conversion</field>
+        <field name="relation_field">x_deal_id</field>
+        <field name="copied" eval="False"/>
+    </record>
+    <record id="field_x_trade_deal__x_share_ids" model="ir.model.fields">
+        <field name="name">x_share_ids</field>
+        <field name="model_id" ref="model_x_trade_deal"/>
+        <field name="field_description">Partner Shares</field>
+        <field name="ttype">one2many</field>
+        <field name="relation">x_trade_share</field>
+        <field name="relation_field">x_deal_id</field>
+        <field name="copied" eval="False"/>
+    </record>
+    <record id="field_x_trade_loan__x_repayment_ids" model="ir.model.fields">
+        <field name="name">x_repayment_ids</field>
+        <field name="model_id" ref="model_x_trade_loan"/>
+        <field name="field_description">Repayments</field>
+        <field name="ttype">one2many</field>
+        <field name="relation">x_trade_loan_repayment</field>
+        <field name="relation_field">x_loan_id</field>
+        <field name="copied" eval="False"/>
+    </record>
+    <record id="field_x_trade_investment__x_signed_amount_aed" model="ir.model.fields">
+        <field name="name">x_signed_amount_aed</field>
+        <field name="model_id" ref="model_x_trade_investment"/>
+        <field name="field_description">Amount (AED)</field>
+        <field name="ttype">monetary</field>
+        <field name="currency_field">x_currency_aed_id</field>
+        <field name="copied" eval="False"/>
+        <field name="compute">i = self.env.ref('base.INR')
+for r in self:
+    r['x_signed_amount_aed'] = round((r.x_amount / r.x_rate if r.x_rate &gt; 0 else 0.0) if r.x_currency_id == i else r.x_amount, 2) * (-1 if r.x_move_type == 'out' else 1)</field>
+        <field name="depends">x_amount,x_currency_id,x_rate,x_move_type</field>
+        <field name="store" eval="True"/>
+        <field name="readonly" eval="True"/>
+    </record>
+    <record id="field_x_trade_partner__x_invested_aed" model="ir.model.fields">
+        <field name="name">x_invested_aed</field>
+        <field name="model_id" ref="model_x_trade_partner"/>
+        <field name="field_description">Invested (AED)</field>
+        <field name="ttype">monetary</field>
+        <field name="currency_field">x_currency_aed_id</field>
+        <field name="copied" eval="False"/>
+        <field name="compute">for r in self:
+    r['x_invested_aed'] = round(sum(r.x_investment_ids.mapped('x_signed_amount_aed')), 2)</field>
+        <field name="depends">x_investment_ids.x_signed_amount_aed</field>
+        <field name="store" eval="True"/>
+        <field name="readonly" eval="True"/>
+    </record>
+    <record id="field_x_trade_partner__x_percentage" model="ir.model.fields">
+        <field name="name">x_percentage</field>
+        <field name="model_id" ref="model_x_trade_partner"/>
+        <field name="field_description">Share %</field>
+        <field name="ttype">float</field>
+        <field name="help">Invested amount of this partner / total invested by all partners, as of now.</field>
+        <field name="copied" eval="False"/>
+        <field name="compute">total = sum(self.env['x_trade_investment'].search([]).mapped('x_signed_amount_aed'))
+for r in self:
+    r['x_percentage'] = r.x_invested_aed / total * 100 if total &gt; 0 else 0.0</field>
+        <field name="depends">x_invested_aed</field>
+        <field name="store" eval="False"/>
+        <field name="readonly" eval="True"/>
+    </record>
+    <record id="field_x_trade_payout__x_amount_aed" model="ir.model.fields">
+        <field name="name">x_amount_aed</field>
+        <field name="model_id" ref="model_x_trade_payout"/>
+        <field name="field_description">Amount (AED)</field>
+        <field name="ttype">monetary</field>
+        <field name="currency_field">x_currency_aed_id</field>
+        <field name="copied" eval="False"/>
+        <field name="compute">i = self.env.ref('base.INR')
+for r in self:
+    r['x_amount_aed'] = round((r.x_amount / r.x_rate if r.x_rate &gt; 0 else 0.0) if r.x_currency_id == i else r.x_amount, 2) * (-1 if r.x_payout_type == 'loss' else 1)</field>
+        <field name="depends">x_amount,x_currency_id,x_rate,x_payout_type</field>
+        <field name="store" eval="True"/>
+        <field name="readonly" eval="True"/>
+    </record>
+    <record id="field_x_trade_conversion__x_amount_aed" model="ir.model.fields">
+        <field name="name">x_amount_aed</field>
+        <field name="model_id" ref="model_x_trade_conversion"/>
+        <field name="field_description">Received (AED)</field>
+        <field name="ttype">monetary</field>
+        <field name="currency_field">x_currency_aed_id</field>
+        <field name="copied" eval="False"/>
+        <field name="compute">for r in self:
+    r['x_amount_aed'] = round(r.x_amount_inr / r.x_rate, 2) if r.x_rate &gt; 0 else 0.0</field>
+        <field name="depends">x_amount_inr,x_rate</field>
+        <field name="store" eval="True"/>
+        <field name="readonly" eval="True"/>
+    </record>
+    <record id="field_x_trade_loan__x_amount_aed" model="ir.model.fields">
+        <field name="name">x_amount_aed</field>
+        <field name="model_id" ref="model_x_trade_loan"/>
+        <field name="field_description">Borrowed (AED)</field>
+        <field name="ttype">monetary</field>
+        <field name="currency_field">x_currency_aed_id</field>
+        <field name="copied" eval="False"/>
+        <field name="compute">i = self.env.ref('base.INR')
+for r in self:
+    r['x_amount_aed'] = round((r.x_amount / r.x_rate if r.x_rate &gt; 0 else 0.0) if r.x_currency_id == i else r.x_amount, 2)</field>
+        <field name="depends">x_amount,x_currency_id,x_rate</field>
+        <field name="store" eval="True"/>
+        <field name="readonly" eval="True"/>
+    </record>
+    <record id="field_x_trade_loan_repayment__x_amount_aed" model="ir.model.fields">
+        <field name="name">x_amount_aed</field>
+        <field name="model_id" ref="model_x_trade_loan_repayment"/>
+        <field name="field_description">Returned (AED)</field>
+        <field name="ttype">monetary</field>
+        <field name="currency_field">x_currency_aed_id</field>
+        <field name="copied" eval="False"/>
+        <field name="compute">i = self.env.ref('base.INR')
+for r in self:
+    r['x_amount_aed'] = round((r.x_amount / r.x_rate if r.x_rate &gt; 0 else 0.0) if r.x_loan_id.x_currency_id == i else r.x_amount, 2)</field>
+        <field name="depends">x_amount,x_rate,x_loan_id.x_currency_id</field>
+        <field name="store" eval="True"/>
+        <field name="readonly" eval="True"/>
+    </record>
+    <record id="field_x_trade_deal__x_received_aed" model="ir.model.fields">
+        <field name="name">x_received_aed</field>
+        <field name="model_id" ref="model_x_trade_deal"/>
+        <field name="field_description">Received (AED)</field>
+        <field name="ttype">monetary</field>
+        <field name="currency_field">x_currency_aed_id</field>
+        <field name="copied" eval="False"/>
+        <field name="compute">for r in self:
+    r['x_received_aed'] = round(sum(r.x_conversion_ids.mapped('x_amount_aed')), 2)</field>
+        <field name="depends">x_conversion_ids.x_amount_aed</field>
+        <field name="store" eval="True"/>
+        <field name="readonly" eval="True"/>
+    </record>
+    <record id="field_x_trade_deal__x_purchase_aed" model="ir.model.fields">
+        <field name="name">x_purchase_aed</field>
+        <field name="model_id" ref="model_x_trade_deal"/>
+        <field name="field_description">Purchase (AED)</field>
+        <field name="ttype">monetary</field>
+        <field name="currency_field">x_currency_aed_id</field>
+        <field name="copied" eval="False"/>
+        <field name="compute">for r in self:
+    r['x_purchase_aed'] = round(sum(r.x_purchase_line_ids.mapped('x_amount')), 2)</field>
+        <field name="depends">x_purchase_line_ids.x_amount</field>
+        <field name="store" eval="True"/>
+        <field name="readonly" eval="True"/>
+    </record>
+    <record id="field_x_trade_deal__x_purchase_expense_aed" model="ir.model.fields">
+        <field name="name">x_purchase_expense_aed</field>
+        <field name="model_id" ref="model_x_trade_deal"/>
+        <field name="field_description">Purchase Expenses (AED)</field>
+        <field name="ttype">monetary</field>
+        <field name="currency_field">x_currency_aed_id</field>
+        <field name="copied" eval="False"/>
+        <field name="compute">for r in self:
+    r['x_purchase_expense_aed'] = round(sum(r.x_purchase_expense_ids.mapped('x_amount')), 2)</field>
+        <field name="depends">x_purchase_expense_ids.x_amount</field>
+        <field name="store" eval="True"/>
+        <field name="readonly" eval="True"/>
+    </record>
+    <record id="field_x_trade_deal__x_cost_aed" model="ir.model.fields">
+        <field name="name">x_cost_aed</field>
+        <field name="model_id" ref="model_x_trade_deal"/>
+        <field name="field_description">Total Cost (AED)</field>
+        <field name="ttype">monetary</field>
+        <field name="currency_field">x_currency_aed_id</field>
+        <field name="copied" eval="False"/>
+        <field name="compute">for r in self:
+    r['x_cost_aed'] = round(r.x_purchase_aed + r.x_purchase_expense_aed, 2)</field>
+        <field name="depends">x_purchase_aed,x_purchase_expense_aed</field>
+        <field name="store" eval="True"/>
+        <field name="readonly" eval="True"/>
+    </record>
+    <record id="field_x_trade_loan__x_repaid" model="ir.model.fields">
+        <field name="name">x_repaid</field>
+        <field name="model_id" ref="model_x_trade_loan"/>
+        <field name="field_description">Returned</field>
+        <field name="ttype">monetary</field>
+        <field name="currency_field">x_currency_id</field>
+        <field name="copied" eval="False"/>
+        <field name="compute">for r in self:
+    r['x_repaid'] = round(sum(r.x_repayment_ids.mapped('x_amount')), 2)</field>
+        <field name="depends">x_repayment_ids.x_amount</field>
+        <field name="store" eval="True"/>
+        <field name="readonly" eval="True"/>
+    </record>
+    <record id="field_x_trade_loan__x_balance" model="ir.model.fields">
+        <field name="name">x_balance</field>
+        <field name="model_id" ref="model_x_trade_loan"/>
+        <field name="field_description">Still to Return</field>
+        <field name="ttype">monetary</field>
+        <field name="currency_field">x_currency_id</field>
+        <field name="copied" eval="False"/>
+        <field name="compute">for r in self:
+    r['x_balance'] = round(r.x_amount - r.x_repaid, 2)</field>
+        <field name="depends">x_amount,x_repaid</field>
+        <field name="store" eval="True"/>
+        <field name="readonly" eval="True"/>
+    </record>
+    <record id="field_x_trade_loan__x_state" model="ir.model.fields">
+        <field name="name">x_state</field>
+        <field name="model_id" ref="model_x_trade_loan"/>
+        <field name="field_description">Status</field>
+        <field name="ttype">selection</field>
+        <field name="selection">[('open', 'Not Returned'), ('partial', 'Partly Returned'), ('repaid', 'Returned')]</field>
+        <field name="tracking" eval="100"/>
+        <field name="copied" eval="False"/>
+        <field name="compute">for r in self:
+    r['x_state'] = 'repaid' if r.x_amount and r.x_balance &lt;= 0 else 'partial' if r.x_repaid else 'open'</field>
+        <field name="depends">x_amount,x_balance,x_repaid</field>
+        <field name="store" eval="True"/>
+        <field name="readonly" eval="True"/>
+    </record>
+    <record id="field_x_trade_share__x_state" model="ir.model.fields">
+        <field name="name">x_state</field>
+        <field name="model_id" ref="model_x_trade_share"/>
+        <field name="field_description">State</field>
+        <field name="ttype">selection</field>
+        <field name="selection">[('open', 'Open'), ('done', 'Closed'), ('cancel', 'Cancelled')]</field>
+        <field name="copied" eval="False"/>
+        <field name="compute">for r in self:
+    r['x_state'] = r.x_deal_id.x_state</field>
+        <field name="depends">x_deal_id.x_state</field>
+        <field name="store" eval="True"/>
+        <field name="readonly" eval="True"/>
+    </record>
+    <record id="field_x_trade_deal__x_profit_aed" model="ir.model.fields">
+        <field name="name">x_profit_aed</field>
+        <field name="model_id" ref="model_x_trade_deal"/>
+        <field name="field_description">Profit (AED)</field>
+        <field name="ttype">monetary</field>
+        <field name="help">AED received from conversions - purchase - purchase expenses. Set when the trade is closed.</field>
+        <field name="currency_field">x_currency_aed_id</field>
+        <field name="tracking" eval="100"/>
+        <field name="copied" eval="False"/>
+        <field name="compute">for r in self:
+    r['x_profit_aed'] = round(r.x_received_aed - r.x_cost_aed, 2) if r.x_state == 'done' else 0.0</field>
+        <field name="depends">x_received_aed,x_cost_aed,x_state</field>
+        <field name="store" eval="True"/>
+        <field name="readonly" eval="True"/>
+    </record>
+    <record id="field_x_trade_share__x_amount_aed" model="ir.model.fields">
+        <field name="name">x_amount_aed</field>
+        <field name="model_id" ref="model_x_trade_share"/>
+        <field name="field_description">Profit Share (AED)</field>
+        <field name="ttype">monetary</field>
+        <field name="help">Share of the final profit. Zero until the trade is closed.</field>
+        <field name="currency_field">x_currency_aed_id</field>
+        <field name="copied" eval="False"/>
+        <field name="compute">def split(shares, amount):
+    total = sum(shares.mapped('x_invested_aed'))
+    if not total:
+        return {s: 0.0 for s in shares}
+    parts = {s: round(amount * s.x_invested_aed / total, 2) for s in shares}
+    big = shares.sorted(lambda s: -s.x_invested_aed)[0]
+    parts[big] = round(parts[big] + amount - sum(parts.values()), 2)
+    return parts
+for r in self:
+    parts = split(r.x_deal_id.x_share_ids, r.x_deal_id.x_profit_aed)
+    r['x_amount_aed'] = parts[r] if r in parts else 0.0
+</field>
+        <field name="depends">x_invested_aed,x_deal_id.x_share_ids.x_invested_aed,x_deal_id.x_profit_aed</field>
+        <field name="store" eval="True"/>
+        <field name="readonly" eval="True"/>
+    </record>
+    <record id="field_x_trade_partner__x_profit_closed_aed" model="ir.model.fields">
+        <field name="name">x_profit_closed_aed</field>
+        <field name="model_id" ref="model_x_trade_partner"/>
+        <field name="field_description">Profit, Closed Trades (AED)</field>
+        <field name="ttype">monetary</field>
+        <field name="currency_field">x_currency_aed_id</field>
+        <field name="copied" eval="False"/>
+        <field name="compute">for r in self:
+    r['x_profit_closed_aed'] = round(sum(r.x_share_ids.filtered(lambda s: s.x_state == 'done').mapped('x_amount_aed')), 2)</field>
+        <field name="depends">x_share_ids.x_amount_aed,x_share_ids.x_state</field>
+        <field name="store" eval="False"/>
+        <field name="readonly" eval="True"/>
+    </record>
+    <record id="field_x_trade_partner__x_profit_taken_aed" model="ir.model.fields">
+        <field name="name">x_profit_taken_aed</field>
+        <field name="model_id" ref="model_x_trade_partner"/>
+        <field name="field_description">Profit Taken (AED)</field>
+        <field name="ttype">monetary</field>
+        <field name="help">Withdrawn + reinvested.</field>
+        <field name="currency_field">x_currency_aed_id</field>
+        <field name="copied" eval="False"/>
+        <field name="compute">for r in self:
+    r['x_profit_taken_aed'] = round(sum(r.x_payout_ids.mapped('x_amount_aed')), 2)</field>
+        <field name="depends">x_payout_ids.x_amount_aed</field>
+        <field name="store" eval="False"/>
+        <field name="readonly" eval="True"/>
+    </record>
+    <record id="field_x_trade_partner__x_profit_balance_aed" model="ir.model.fields">
+        <field name="name">x_profit_balance_aed</field>
+        <field name="model_id" ref="model_x_trade_partner"/>
+        <field name="field_description">Profit Balance (AED)</field>
+        <field name="ttype">monetary</field>
+        <field name="help">Profit of closed trades that the partner has not taken yet.</field>
+        <field name="currency_field">x_currency_aed_id</field>
+        <field name="copied" eval="False"/>
+        <field name="compute">for r in self:
+    r['x_profit_balance_aed'] = round(r.x_profit_closed_aed - r.x_profit_taken_aed, 2)</field>
+        <field name="depends">x_profit_closed_aed,x_profit_taken_aed</field>
+        <field name="store" eval="False"/>
+        <field name="readonly" eval="True"/>
+    </record>
+    <record id="field_x_trade_partner__x_open_trade_names" model="ir.model.fields">
+        <field name="name">x_open_trade_names</field>
+        <field name="model_id" ref="model_x_trade_partner"/>
+        <field name="field_description">Open Trade Names</field>
+        <field name="ttype">char</field>
+        <field name="copied" eval="False"/>
+        <field name="compute">for r in self:
+    r['x_open_trade_names'] = ', '.join(r.x_share_ids.filtered(lambda s: s.x_state == 'open').mapped('x_deal_id.x_ref'))</field>
+        <field name="depends">x_share_ids.x_state</field>
+        <field name="store" eval="False"/>
+        <field name="readonly" eval="True"/>
+    </record>
+    <record id="field_x_trade_partner__x_share_history" model="ir.model.fields">
+        <field name="name">x_share_history</field>
+        <field name="model_id" ref="model_x_trade_partner"/>
+        <field name="field_description">Share History</field>
+        <field name="ttype">html</field>
+        <field name="copied" eval="False"/>
+        <field name="compute">lines = self.env['x_trade_investment'].search([], order='x_date, id')
+head = '&lt;table class="table table-sm"&gt;&lt;thead&gt;&lt;tr&gt;&lt;th&gt;From&lt;/th&gt;&lt;th class="text-end"&gt;Invested (AED)&lt;/th&gt;&lt;th class="text-end"&gt;All Partners (AED)&lt;/th&gt;&lt;th class="text-end"&gt;Share %&lt;/th&gt;&lt;/tr&gt;&lt;/thead&gt;&lt;tbody&gt;'
+for r in self:
+    own = total = 0.0
+    last = (0.0, 0.0)
+    rows = []
+    for day in sorted(set(lines.mapped('x_date'))):
+        for line in lines.filtered(lambda l: l.x_date == day):
+            total += line.x_signed_amount_aed
+            if line.x_partner_id == r._origin:
+                own += line.x_signed_amount_aed
+        share = own / total * 100 if total &gt; 0.004 else 0.0
+        now = (round(share, 2), round(own, 2))
+        if now != last:
+            rows.insert(0, '&lt;tr&gt;&lt;td&gt;%s&lt;/td&gt;&lt;td class="text-end"&gt;%s&lt;/td&gt;&lt;td class="text-end"&gt;%s&lt;/td&gt;&lt;td class="text-end"&gt;%.2f %%&lt;/td&gt;&lt;/tr&gt;' % (day.strftime('%d %b %Y'), '{:,.2f}'.format(own), '{:,.2f}'.format(total), share))
+        last = now
+    r['x_share_history'] = head + ''.join(rows) + '&lt;/tbody&gt;&lt;/table&gt;' if rows else False
+</field>
+        <field name="depends">x_invested_aed</field>
+        <field name="store" eval="False"/>
+        <field name="readonly" eval="True"/>
+    </record>
+    <record id="field_x_trade_investment__x_date" model="ir.model.fields">
+        <field name="name">x_date</field>
+        <field name="model_id" ref="model_x_trade_investment"/>
+        <field name="field_description">Date</field>
+        <field name="ttype">date</field>
+        <field name="copied" eval="True"/>
+        <field name="compute">for r in self:
+    if not r['x_date']:
+        r['x_date'] = datetime.datetime.now(dateutil.tz.gettz(self.env.user.tz or 'UTC')).date()</field>
+        <field name="depends">create_uid</field>
+        <field name="store" eval="True"/>
+        <field name="readonly" eval="False"/>
+    </record>
+    <record id="field_x_trade_investment__x_is_inr" model="ir.model.fields">
+        <field name="name">x_is_inr</field>
+        <field name="model_id" ref="model_x_trade_investment"/>
+        <field name="field_description">Is Inr</field>
+        <field name="ttype">boolean</field>
+        <field name="copied" eval="False"/>
+        <field name="compute">i = self.env.ref('base.INR')
+for r in self:
+    r['x_is_inr'] = r.x_currency_id == i</field>
+        <field name="depends">x_currency_id</field>
+        <field name="store" eval="False"/>
+        <field name="readonly" eval="True"/>
+    </record>
+    <record id="field_x_trade_payout__x_date" model="ir.model.fields">
+        <field name="name">x_date</field>
+        <field name="model_id" ref="model_x_trade_payout"/>
+        <field name="field_description">Date</field>
+        <field name="ttype">date</field>
+        <field name="copied" eval="True"/>
+        <field name="compute">for r in self:
+    if not r['x_date']:
+        r['x_date'] = datetime.datetime.now(dateutil.tz.gettz(self.env.user.tz or 'UTC')).date()</field>
+        <field name="depends">create_uid</field>
+        <field name="store" eval="True"/>
+        <field name="readonly" eval="False"/>
+    </record>
+    <record id="field_x_trade_payout__x_is_inr" model="ir.model.fields">
+        <field name="name">x_is_inr</field>
+        <field name="model_id" ref="model_x_trade_payout"/>
+        <field name="field_description">Is Inr</field>
+        <field name="ttype">boolean</field>
+        <field name="copied" eval="False"/>
+        <field name="compute">i = self.env.ref('base.INR')
+for r in self:
+    r['x_is_inr'] = r.x_currency_id == i</field>
+        <field name="depends">x_currency_id</field>
+        <field name="store" eval="False"/>
+        <field name="readonly" eval="True"/>
+    </record>
+    <record id="field_x_trade_payout__x_profit_balance_aed" model="ir.model.fields">
+        <field name="name">x_profit_balance_aed</field>
+        <field name="model_id" ref="model_x_trade_payout"/>
+        <field name="field_description">Balance After This (AED)</field>
+        <field name="ttype">monetary</field>
+        <field name="help">Profit of closed trades that the partner has not taken yet.</field>
+        <field name="currency_field">x_currency_aed_id</field>
+        <field name="copied" eval="False"/>
+        <field name="compute">for r in self:
+    r['x_profit_balance_aed'] = r.x_partner_id.x_profit_balance_aed</field>
+        <field name="depends">x_partner_id.x_profit_balance_aed</field>
+        <field name="store" eval="False"/>
+        <field name="readonly" eval="True"/>
+    </record>
+    <record id="field_x_trade_deal__x_name" model="ir.model.fields">
+        <field name="name">x_name</field>
+        <field name="model_id" ref="model_x_trade_deal"/>
+        <field name="field_description">Name</field>
+        <field name="ttype">char</field>
+        <field name="copied" eval="False"/>
+        <field name="compute">for r in self:
+    r['x_name'] = ' - '.join([t for t in (r.x_ref, r.x_title) if t])</field>
+        <field name="depends">x_ref,x_title</field>
+        <field name="store" eval="True"/>
+        <field name="readonly" eval="True"/>
+    </record>
+    <record id="field_x_trade_deal__x_date" model="ir.model.fields">
+        <field name="name">x_date</field>
+        <field name="model_id" ref="model_x_trade_deal"/>
+        <field name="field_description">Purchase Date</field>
+        <field name="ttype">date</field>
+        <field name="help">Investments made up to this date decide the share of each partner in this trade.</field>
+        <field name="tracking" eval="100"/>
+        <field name="copied" eval="True"/>
+        <field name="compute">for r in self:
+    if not r['x_date']:
+        r['x_date'] = datetime.datetime.now(dateutil.tz.gettz(self.env.user.tz or 'UTC')).date()</field>
+        <field name="depends">create_uid</field>
+        <field name="store" eval="True"/>
+        <field name="readonly" eval="False"/>
+    </record>
+    <record id="field_x_trade_deal__x_sale_inr" model="ir.model.fields">
+        <field name="name">x_sale_inr</field>
+        <field name="model_id" ref="model_x_trade_deal"/>
+        <field name="field_description">Sales (INR)</field>
+        <field name="ttype">monetary</field>
+        <field name="currency_field">x_currency_inr_id</field>
+        <field name="copied" eval="False"/>
+        <field name="compute">for r in self:
+    r['x_sale_inr'] = round(sum(r.x_sale_line_ids.mapped('x_amount')), 2)</field>
+        <field name="depends">x_sale_line_ids.x_amount</field>
+        <field name="store" eval="True"/>
+        <field name="readonly" eval="True"/>
+    </record>
+    <record id="field_x_trade_deal__x_sale_expense_inr" model="ir.model.fields">
+        <field name="name">x_sale_expense_inr</field>
+        <field name="model_id" ref="model_x_trade_deal"/>
+        <field name="field_description">Sale Expenses (INR)</field>
+        <field name="ttype">monetary</field>
+        <field name="currency_field">x_currency_inr_id</field>
+        <field name="copied" eval="False"/>
+        <field name="compute">for r in self:
+    r['x_sale_expense_inr'] = round(sum(r.x_sale_expense_ids.mapped('x_amount')), 2)</field>
+        <field name="depends">x_sale_expense_ids.x_amount</field>
+        <field name="store" eval="True"/>
+        <field name="readonly" eval="True"/>
+    </record>
+    <record id="field_x_trade_deal__x_net_sale_inr" model="ir.model.fields">
+        <field name="name">x_net_sale_inr</field>
+        <field name="model_id" ref="model_x_trade_deal"/>
+        <field name="field_description">Net Sales (INR)</field>
+        <field name="ttype">monetary</field>
+        <field name="currency_field">x_currency_inr_id</field>
+        <field name="copied" eval="False"/>
+        <field name="compute">for r in self:
+    r['x_net_sale_inr'] = round(r.x_sale_inr - r.x_sale_expense_inr, 2)</field>
+        <field name="depends">x_sale_inr,x_sale_expense_inr</field>
+        <field name="store" eval="True"/>
+        <field name="readonly" eval="True"/>
+    </record>
+    <record id="field_x_trade_deal__x_converted_inr" model="ir.model.fields">
+        <field name="name">x_converted_inr</field>
+        <field name="model_id" ref="model_x_trade_deal"/>
+        <field name="field_description">Converted (INR)</field>
+        <field name="ttype">monetary</field>
+        <field name="currency_field">x_currency_inr_id</field>
+        <field name="copied" eval="False"/>
+        <field name="compute">for r in self:
+    r['x_converted_inr'] = round(sum(r.x_conversion_ids.mapped('x_amount_inr')), 2)</field>
+        <field name="depends">x_conversion_ids.x_amount_inr</field>
+        <field name="store" eval="True"/>
+        <field name="readonly" eval="True"/>
+    </record>
+    <record id="field_x_trade_deal__x_balance_inr" model="ir.model.fields">
+        <field name="name">x_balance_inr</field>
+        <field name="model_id" ref="model_x_trade_deal"/>
+        <field name="field_description">Still to Convert (INR)</field>
+        <field name="ttype">monetary</field>
+        <field name="currency_field">x_currency_inr_id</field>
+        <field name="copied" eval="False"/>
+        <field name="compute">for r in self:
+    r['x_balance_inr'] = round(r.x_net_sale_inr - r.x_converted_inr, 2)</field>
+        <field name="depends">x_net_sale_inr,x_converted_inr</field>
+        <field name="store" eval="True"/>
+        <field name="readonly" eval="True"/>
+    </record>
+    <record id="field_x_trade_deal__x_stage" model="ir.model.fields">
+        <field name="name">x_stage</field>
+        <field name="model_id" ref="model_x_trade_deal"/>
+        <field name="field_description">Status</field>
+        <field name="ttype">selection</field>
+        <field name="selection">[('purchase', 'Purchase'), ('sale', 'Sold'), ('convert', 'Converting'), ('ready', 'Ready to Close'), ('done', 'Closed'), ('cancel', 'Cancelled')]</field>
+        <field name="tracking" eval="100"/>
+        <field name="copied" eval="False"/>
+        <field name="compute">for r in self:
+    r['x_stage'] = r.x_state if r.x_state in ('done', 'cancel') else 'purchase' if not r.x_purchase_aed or not r.x_sale_inr else 'ready' if r.x_balance_inr &lt;= 0 else 'convert' if r.x_converted_inr else 'sale'</field>
+        <field name="depends">x_state,x_purchase_aed,x_sale_inr,x_balance_inr,x_converted_inr</field>
+        <field name="store" eval="True"/>
+        <field name="readonly" eval="True"/>
+    </record>
+    <record id="field_x_trade_line__x_date" model="ir.model.fields">
+        <field name="name">x_date</field>
+        <field name="model_id" ref="model_x_trade_line"/>
+        <field name="field_description">Date</field>
+        <field name="ttype">date</field>
+        <field name="copied" eval="True"/>
+        <field name="compute">for r in self:
+    if not r['x_date']:
+        r['x_date'] = datetime.datetime.now(dateutil.tz.gettz(self.env.user.tz or 'UTC')).date()</field>
+        <field name="depends">create_uid</field>
+        <field name="store" eval="True"/>
+        <field name="readonly" eval="False"/>
+    </record>
+    <record id="field_x_trade_conversion__x_date" model="ir.model.fields">
+        <field name="name">x_date</field>
+        <field name="model_id" ref="model_x_trade_conversion"/>
+        <field name="field_description">Date</field>
+        <field name="ttype">date</field>
+        <field name="copied" eval="True"/>
+        <field name="compute">for r in self:
+    if not r['x_date']:
+        r['x_date'] = datetime.datetime.now(dateutil.tz.gettz(self.env.user.tz or 'UTC')).date()</field>
+        <field name="depends">create_uid</field>
+        <field name="store" eval="True"/>
+        <field name="readonly" eval="False"/>
+    </record>
+    <record id="field_x_trade_loan__x_date" model="ir.model.fields">
+        <field name="name">x_date</field>
+        <field name="model_id" ref="model_x_trade_loan"/>
+        <field name="field_description">Borrowed On</field>
+        <field name="ttype">date</field>
+        <field name="tracking" eval="100"/>
+        <field name="copied" eval="True"/>
+        <field name="compute">for r in self:
+    if not r['x_date']:
+        r['x_date'] = datetime.datetime.now(dateutil.tz.gettz(self.env.user.tz or 'UTC')).date()</field>
+        <field name="depends">create_uid</field>
+        <field name="store" eval="True"/>
+        <field name="readonly" eval="False"/>
+    </record>
+    <record id="field_x_trade_loan_repayment__x_date" model="ir.model.fields">
+        <field name="name">x_date</field>
+        <field name="model_id" ref="model_x_trade_loan_repayment"/>
+        <field name="field_description">Returned On</field>
+        <field name="ttype">date</field>
+        <field name="copied" eval="True"/>
+        <field name="compute">for r in self:
+    if not r['x_date']:
+        r['x_date'] = datetime.datetime.now(dateutil.tz.gettz(self.env.user.tz or 'UTC')).date()</field>
+        <field name="depends">create_uid</field>
+        <field name="store" eval="True"/>
+        <field name="readonly" eval="False"/>
+    </record>
+    <record id="field_x_trade_share__x_date" model="ir.model.fields">
+        <field name="name">x_date</field>
+        <field name="model_id" ref="model_x_trade_share"/>
+        <field name="field_description">Purchase Date</field>
+        <field name="ttype">date</field>
+        <field name="help">Investments made up to this date decide the share of each partner in this trade.</field>
+        <field name="copied" eval="False"/>
+        <field name="compute">for r in self:
+    r['x_date'] = r.x_deal_id.x_date</field>
+        <field name="depends">x_deal_id.x_date</field>
+        <field name="store" eval="True"/>
+        <field name="readonly" eval="True"/>
+    </record>
+    <record id="field_x_trade_deal__x_expected_rate" model="ir.model.fields">
+        <field name="name">x_expected_rate</field>
+        <field name="model_id" ref="model_x_trade_deal"/>
+        <field name="field_description">Expected Rate (INR per 1 AED)</field>
+        <field name="ttype">float</field>
+        <field name="help">Used only to estimate the profit on the rupees that are not converted yet. Starts with the last rate used.</field>
+        <field name="copied" eval="True"/>
+        <field name="compute">for r in self:
+    used = r.x_conversion_ids.filtered(lambda l: l.x_rate &gt; 0 and l.x_date).sorted('x_date')
+    if used:
+        r['x_expected_rate'] = used[-1].x_rate
+    else:
+        r['x_expected_rate'] = r._origin.x_expected_rate or self.env['x_trade_conversion'].search([], order='x_date desc, id desc', limit=1).x_rate
+</field>
+        <field name="depends">x_conversion_ids.x_rate,x_conversion_ids.x_date</field>
+        <field name="store" eval="True"/>
+        <field name="readonly" eval="False"/>
+    </record>
+    <record id="field_x_trade_deal__x_expected_known" model="ir.model.fields">
+        <field name="name">x_expected_known</field>
+        <field name="model_id" ref="model_x_trade_deal"/>
+        <field name="field_description">Expected Known</field>
+        <field name="ttype">boolean</field>
+        <field name="copied" eval="False"/>
+        <field name="compute">for r in self:
+    r['x_expected_known'] = bool(r.x_state == 'open' and r.x_sale_inr and (r.x_balance_inr &lt;= 0 or r.x_expected_rate &gt; 0))</field>
+        <field name="depends">x_state,x_sale_inr,x_balance_inr,x_expected_rate</field>
+        <field name="store" eval="True"/>
+        <field name="readonly" eval="True"/>
+    </record>
+    <record id="field_x_trade_share__x_expected_known" model="ir.model.fields">
+        <field name="name">x_expected_known</field>
+        <field name="model_id" ref="model_x_trade_share"/>
+        <field name="field_description">Expected Known</field>
+        <field name="ttype">boolean</field>
+        <field name="copied" eval="False"/>
+        <field name="compute">for r in self:
+    r['x_expected_known'] = r.x_deal_id.x_expected_known</field>
+        <field name="depends">x_deal_id.x_expected_known</field>
+        <field name="store" eval="False"/>
+        <field name="readonly" eval="True"/>
+    </record>
+    <record id="field_x_trade_deal__x_expected_profit_aed" model="ir.model.fields">
+        <field name="name">x_expected_profit_aed</field>
+        <field name="model_id" ref="model_x_trade_deal"/>
+        <field name="field_description">Expected Profit (AED)</field>
+        <field name="ttype">monetary</field>
+        <field name="help">Profit of an open trade if the remaining rupees are converted at the expected rate.</field>
+        <field name="currency_field">x_currency_aed_id</field>
+        <field name="copied" eval="False"/>
+        <field name="compute">for r in self:
+    r['x_expected_profit_aed'] = round(r.x_received_aed - r.x_cost_aed + (r.x_balance_inr / r.x_expected_rate if r.x_balance_inr &gt; 0 else 0.0), 2) if r.x_expected_known else 0.0</field>
+        <field name="depends">x_expected_known,x_received_aed,x_cost_aed,x_balance_inr,x_expected_rate</field>
+        <field name="store" eval="True"/>
+        <field name="readonly" eval="True"/>
+    </record>
+    <record id="field_x_trade_deal__x_available_cash_aed" model="ir.model.fields">
+        <field name="name">x_available_cash_aed</field>
+        <field name="model_id" ref="model_x_trade_deal"/>
+        <field name="field_description">Cash Available (AED)</field>
+        <field name="ttype">monetary</field>
+        <field name="help">Investments + loans + AED received - costs of all trades - profit withdrawals - returned loans.</field>
+        <field name="currency_field">x_currency_aed_id</field>
+        <field name="copied" eval="False"/>
+        <field name="compute">def total(model, field, domain):
+    return sum(self.env[model].search(domain).mapped(field))
+base = (total('x_trade_investment', 'x_signed_amount_aed', []) - total('x_trade_payout', 'x_amount_aed', [])
+        + total('x_trade_loan', 'x_amount_aed', []) - total('x_trade_loan_repayment', 'x_amount_aed', []))
+for r in self:
+    others = [('x_state', '!=', 'cancel'), ('id', '!=', r._origin.id or 0)]
+    r['x_available_cash_aed'] = round(base + total('x_trade_deal', 'x_received_aed', others) - total('x_trade_deal', 'x_cost_aed', others) + r.x_received_aed - r.x_cost_aed, 2)
+</field>
+        <field name="depends">x_cost_aed,x_received_aed</field>
+        <field name="store" eval="False"/>
+        <field name="readonly" eval="True"/>
+    </record>
+    <record id="field_x_trade_share__x_percentage" model="ir.model.fields">
+        <field name="name">x_percentage</field>
+        <field name="model_id" ref="model_x_trade_share"/>
+        <field name="field_description">Share %</field>
+        <field name="ttype">float</field>
+        <field name="copied" eval="False"/>
+        <field name="compute">for r in self:
+    r['x_percentage'] = r.x_invested_aed / sum(r.x_deal_id.x_share_ids.mapped('x_invested_aed')) * 100 if sum(r.x_deal_id.x_share_ids.mapped('x_invested_aed')) else 0.0</field>
+        <field name="depends">x_invested_aed,x_deal_id.x_share_ids.x_invested_aed</field>
+        <field name="store" eval="True"/>
+        <field name="readonly" eval="True"/>
+    </record>
+    <record id="field_x_trade_share__x_expected_amount_aed" model="ir.model.fields">
+        <field name="name">x_expected_amount_aed</field>
+        <field name="model_id" ref="model_x_trade_share"/>
+        <field name="field_description">Expected Share (AED)</field>
+        <field name="ttype">monetary</field>
+        <field name="currency_field">x_currency_aed_id</field>
+        <field name="copied" eval="False"/>
+        <field name="compute">def split(shares, amount):
+    total = sum(shares.mapped('x_invested_aed'))
+    if not total:
+        return {s: 0.0 for s in shares}
+    parts = {s: round(amount * s.x_invested_aed / total, 2) for s in shares}
+    big = shares.sorted(lambda s: -s.x_invested_aed)[0]
+    parts[big] = round(parts[big] + amount - sum(parts.values()), 2)
+    return parts
+for r in self:
+    parts = split(r.x_deal_id.x_share_ids, r.x_deal_id.x_expected_profit_aed)
+    r['x_expected_amount_aed'] = parts[r] if r in parts else 0.0
+</field>
+        <field name="depends">x_invested_aed,x_deal_id.x_share_ids.x_invested_aed,x_deal_id.x_expected_profit_aed</field>
+        <field name="store" eval="True"/>
+        <field name="readonly" eval="True"/>
+    </record>
+    <record id="field_x_trade_loan__x_lender" model="ir.model.fields">
+        <field name="name">x_lender</field>
+        <field name="model_id" ref="model_x_trade_loan"/>
+        <field name="field_description">Lender</field>
+        <field name="ttype">char</field>
+        <field name="copied" eval="False"/>
+        <field name="compute">for r in self:
+    r['x_lender'] = r.x_lender_partner_id.x_name if r.x_lender_type == 'partner' else r.x_lender_name</field>
+        <field name="depends">x_lender_type,x_lender_partner_id.x_name,x_lender_name</field>
+        <field name="store" eval="True"/>
+        <field name="readonly" eval="True"/>
+    </record>
+    <record id="field_x_trade_loan__x_name" model="ir.model.fields">
+        <field name="name">x_name</field>
+        <field name="model_id" ref="model_x_trade_loan"/>
+        <field name="field_description">Name</field>
+        <field name="ttype">char</field>
+        <field name="copied" eval="False"/>
+        <field name="compute">for r in self:
+    r['x_name'] = ' - '.join([t for t in (r.x_ref, r.x_lender) if t])</field>
+        <field name="depends">x_ref,x_lender</field>
+        <field name="store" eval="True"/>
+        <field name="readonly" eval="True"/>
+    </record>
+    <record id="field_x_trade_loan__x_is_inr" model="ir.model.fields">
+        <field name="name">x_is_inr</field>
+        <field name="model_id" ref="model_x_trade_loan"/>
+        <field name="field_description">Is Inr</field>
+        <field name="ttype">boolean</field>
+        <field name="copied" eval="False"/>
+        <field name="compute">i = self.env.ref('base.INR')
+for r in self:
+    r['x_is_inr'] = r.x_currency_id == i</field>
+        <field name="depends">x_currency_id</field>
+        <field name="store" eval="False"/>
+        <field name="readonly" eval="True"/>
+    </record>
+    <record id="field_x_trade_loan__x_balance_aed" model="ir.model.fields">
+        <field name="name">x_balance_aed</field>
+        <field name="model_id" ref="model_x_trade_loan"/>
+        <field name="field_description">Still to Return (AED)</field>
+        <field name="ttype">monetary</field>
+        <field name="currency_field">x_currency_aed_id</field>
+        <field name="copied" eval="False"/>
+        <field name="compute">for r in self:
+    r['x_balance_aed'] = round(r.x_amount_aed * r.x_balance / r.x_amount, 2) if r.x_amount else 0.0</field>
+        <field name="depends">x_amount_aed,x_balance,x_amount</field>
+        <field name="store" eval="True"/>
+        <field name="readonly" eval="True"/>
+    </record>
+    <record id="field_x_trade_loan__x_date_repaid" model="ir.model.fields">
+        <field name="name">x_date_repaid</field>
+        <field name="model_id" ref="model_x_trade_loan"/>
+        <field name="field_description">Fully Returned On</field>
+        <field name="ttype">date</field>
+        <field name="copied" eval="False"/>
+        <field name="compute">for r in self:
+    r['x_date_repaid'] = max(r.x_repayment_ids.mapped('x_date')) if r.x_state == 'repaid' and r.x_repayment_ids and all(r.x_repayment_ids.mapped('x_date')) else False</field>
+        <field name="depends">x_state,x_repayment_ids.x_date</field>
+        <field name="store" eval="True"/>
+        <field name="readonly" eval="True"/>
+    </record>
+    <record id="field_x_trade_loan__x_is_overdue" model="ir.model.fields">
+        <field name="name">x_is_overdue</field>
+        <field name="model_id" ref="model_x_trade_loan"/>
+        <field name="field_description">Is Overdue</field>
+        <field name="ttype">boolean</field>
+        <field name="copied" eval="False"/>
+        <field name="compute">today = datetime.datetime.now(dateutil.tz.gettz(self.env.user.tz or 'UTC')).date()
+for r in self:
+    r['x_is_overdue'] = bool(r.x_due_date and r.x_state != 'repaid' and r.x_due_date &lt; today)</field>
+        <field name="depends">x_due_date,x_state</field>
+        <field name="store" eval="False"/>
+        <field name="readonly" eval="True"/>
+    </record>
+    <record id="field_x_trade_loan_repayment__x_is_inr" model="ir.model.fields">
+        <field name="name">x_is_inr</field>
+        <field name="model_id" ref="model_x_trade_loan_repayment"/>
+        <field name="field_description">Is Inr</field>
+        <field name="ttype">boolean</field>
+        <field name="copied" eval="False"/>
+        <field name="compute">i = self.env.ref('base.INR')
+for r in self:
+    r['x_is_inr'] = r.x_loan_id.x_currency_id == i</field>
+        <field name="depends">x_loan_id.x_currency_id</field>
+        <field name="store" eval="False"/>
+        <field name="readonly" eval="True"/>
+    </record>
+    <record id="model_x_trade_partner" model="ir.model">
+        <field name="order">x_name</field>
+    </record>
+    <record id="model_x_trade_investment" model="ir.model">
+        <field name="order">x_date desc, id desc</field>
+    </record>
+    <record id="model_x_trade_payout" model="ir.model">
+        <field name="order">x_date desc, id desc</field>
+    </record>
+    <record id="model_x_trade_deal" model="ir.model">
+        <field name="order">x_date desc, id desc</field>
+    </record>
+    <record id="model_x_trade_line" model="ir.model">
+        <field name="order">x_date, id</field>
+    </record>
+    <record id="model_x_trade_conversion" model="ir.model">
+        <field name="order">x_date, id</field>
+    </record>
+    <record id="model_x_trade_share" model="ir.model">
+        <field name="order">x_deal_id desc, x_invested_aed desc, id</field>
+    </record>
+    <record id="model_x_trade_loan" model="ir.model">
+        <field name="order">x_date desc, id desc</field>
+    </record>
+    <record id="model_x_trade_loan_repayment" model="ir.model">
+        <field name="order">x_date, id</field>
+    </record>
+    <record id="default_partner_active" model="ir.default">
+        <field name="field_id" ref="field_x_trade_partner__x_active"/>
+        <field name="json_value">true</field>
+    </record>
+    <record id="default_investment_move_type" model="ir.default">
+        <field name="field_id" ref="field_x_trade_investment__x_move_type"/>
+        <field name="json_value">"in"</field>
+    </record>
+    <record id="default_payout_payout_type" model="ir.default">
+        <field name="field_id" ref="field_x_trade_payout__x_payout_type"/>
+        <field name="json_value">"withdraw"</field>
+    </record>
+    <record id="default_deal_state" model="ir.default">
+        <field name="field_id" ref="field_x_trade_deal__x_state"/>
+        <field name="json_value">"open"</field>
+    </record>
+    <record id="default_loan_lender_type" model="ir.default">
+        <field name="field_id" ref="field_x_trade_loan__x_lender_type"/>
+        <field name="json_value">"partner"</field>
+    </record>
+</odoo>

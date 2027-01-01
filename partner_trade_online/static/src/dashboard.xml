@@ -1,0 +1,199 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<templates xml:space="preserve">
+    <t t-name="partner_trade_online.Dashboard">
+        <!-- Odoo sets overflow: hidden on .o_action, so the scrolling area is inside it. -->
+        <div class="o_action">
+        <div class="o_mpt_dash" t-att-class="{ 'o_mpt_loading': this.state.loading }" t-att-aria-busy="this.state.loading ? 'true' : 'false'">
+            <t t-set="d" t-value="this.state.data"/>
+            <header class="o_mpt_hero">
+                <div class="o_mpt_wrap">
+                    <div class="o_mpt_periods" role="group" aria-label="Period">
+                        <button t-foreach="this.periods" t-as="p" t-key="p.key" type="button"
+                                t-att-class="{ active: p.key === this.state.period }"
+                                t-att-aria-pressed="p.key === this.state.period ? 'true' : 'false'"
+                                t-on-click="() => this.load(p.key)" t-out="p.label"/>
+                    </div>
+                    <div class="o_mpt_hero_body">
+                        <div>
+                            <h1 class="o_mpt_hero_label">Total profit</h1>
+                            <div class="o_mpt_hero_value" t-out="this.money(d.trades.profit)"/>
+                            <div class="o_mpt_hero_note">
+                                from <t t-out="d.trades.closed_count"/> closed <t t-out="d.trades.closed_count === 1 ? 'trade' : 'trades'"/>
+                            </div>
+                        </div>
+                        <button type="button" class="o_mpt_hero_side" t-on-click="() => this.open('action_trade_partner')">
+                            <span class="o_mpt_hero_label">Total investment</span>
+                            <strong t-out="this.money(this.invested)"/>
+                            <span class="o_mpt_hero_note">from <t t-out="this.investorCount"/> <t t-out="this.investorCount === 1 ? 'partner' : 'partners'"/>, now</span>
+                        </button>
+                    </div>
+                </div>
+            </header>
+
+            <main class="o_mpt_wrap o_mpt_main">
+                <nav t-if="d.can_edit" class="o_mpt_actions" aria-label="Quick actions">
+                    <button type="button" t-on-click="this.newTrade"><i class="oi" data-icon="add" aria-hidden="true"/>New trade</button>
+                    <button type="button" t-on-click="this.withdraw"><i class="oi" data-icon="payments" aria-hidden="true"/>Withdraw profit</button>
+                    <button type="button" t-on-click="this.newLoan"><i class="oi" data-icon="handshake" aria-hidden="true"/>Record loan</button>
+                </nav>
+
+                <section class="o_mpt_now" aria-label="Right now">
+                    <button type="button" class="o_mpt_stat" t-on-click="() => this.open('action_trade_deal')">
+                        <span class="o_mpt_stat_label">Cash available</span>
+                        <strong t-att-class="{ o_mpt_bad: d.cash &lt; 0 }" t-out="this.money(d.cash)"/>
+                        <small t-if="d.cash &lt; 0">More is used than was put in</small>
+                        <small t-else="">Not tied up in trades</small>
+                    </button>
+                    <button type="button" class="o_mpt_stat" t-on-click="() => this.open('action_trade_deal', d.to_convert.length ? { search_default_to_convert: 1 } : {})">
+                        <span class="o_mpt_stat_label">Still to convert</span>
+                        <strong t-out="this.money(this.toConvertTotal, 'INR')"/>
+                        <small t-if="d.to_convert.length">In <t t-out="d.to_convert.length"/> <t t-out="d.to_convert.length === 1 ? 'trade' : 'trades'"/></small>
+                        <small t-else="">No rupees waiting</small>
+                    </button>
+                    <button type="button" class="o_mpt_stat" t-on-click="() => this.open('action_trade_partner')">
+                        <span class="o_mpt_stat_label">To pay partners</span>
+                        <strong t-out="this.money(this.owed)"/>
+                        <small>Profit not taken yet</small>
+                    </button>
+                    <button type="button" class="o_mpt_stat" t-on-click="() => this.open('action_trade_loan')">
+                        <span class="o_mpt_stat_label">Loans to return</span>
+                        <strong t-out="this.money(this.loanTotal)"/>
+                        <small t-if="this.overdueCount" class="o_mpt_bad"><i class="oi" data-icon="error" aria-hidden="true"/> <t t-out="this.overdueCount"/> overdue</small>
+                        <small t-elif="d.loans.length"><t t-out="d.loans.length"/> not returned</small>
+                        <small t-else="">Nothing borrowed now</small>
+                    </button>
+                </section>
+
+                <div class="o_mpt_columns">
+                    <div class="o_mpt_col">
+                        <section t-if="d.to_convert.length" class="o_mpt_card">
+                            <div class="o_mpt_card_head"><h2>Rupees still to convert</h2></div>
+                            <button t-foreach="d.to_convert.slice(0, 5)" t-as="c" t-key="c.id" type="button" class="o_mpt_item"
+                                    t-on-click="() => this.openRecord('x_trade_deal', c.id)">
+                                <span class="o_mpt_row">
+                                    <span class="o_mpt_name"><t t-out="c.title"/> <em t-out="c.name"/></span>
+                                    <strong t-out="this.money(c.balance, 'INR')"/>
+                                </span>
+                                <span class="o_mpt_bar" role="img" t-attf-aria-label="{{ Math.round(this.convertedWidth(c)) }}% is converted">
+                                    <span t-attf-style="width:{{ this.convertedWidth(c) }}%"/>
+                                </span>
+                                <span class="o_mpt_row o_mpt_sub">
+                                    <span>Converted <t t-out="this.money(c.converted, 'INR')"/> of <t t-out="this.money(c.net_sale, 'INR')"/></span>
+                                </span>
+                            </button>
+                            <button t-if="d.to_convert.length > 5" type="button" class="o_mpt_link o_mpt_more"
+                                    t-on-click="() => this.open('action_trade_deal', { search_default_to_convert: 1 })">
+                                See all <t t-out="d.to_convert.length"/> trades
+                            </button>
+                        </section>
+
+                        <section class="o_mpt_card">
+                            <div class="o_mpt_card_head">
+                                <h2>Partners</h2>
+                                <button type="button" class="o_mpt_link" t-on-click="() => this.open('action_trade_partner')">All partners</button>
+                            </div>
+                            <p t-if="!d.partners.length" class="o_mpt_empty">
+                                Add the partners and how much each one invested. Their share is worked out from that.
+                            </p>
+                            <button t-foreach="d.partners" t-as="p" t-key="p.id" type="button" class="o_mpt_partner"
+                                    t-on-click="() => this.openRecord('x_trade_partner', p.id)">
+                                <span class="o_mpt_row">
+                                    <span class="o_mpt_name"><t t-out="p.name"/> <em><t t-if="p.leaving">leaving</t><t t-else="" t-out="this.percent(p.percentage)"/></em></span>
+                                    <span class="o_mpt_give">
+                                        <strong t-att-class="{ o_mpt_bad: p.balance &lt; 0 }" t-out="this.money(p.balance, 'AED', 2)"/>
+                                    </span>
+                                </span>
+                                <span class="o_mpt_sub">Invested <t t-out="this.money(p.invested, 'AED', 2)"/></span>
+                                <span class="o_mpt_bar" role="img" t-attf-aria-label="{{ Math.round(this.takenWidth(p)) }}% of the profit is taken">
+                                    <span t-attf-style="width:{{ this.takenWidth(p) }}%"/>
+                                </span>
+                                <span class="o_mpt_row o_mpt_sub">
+                                    <span>Profit <t t-out="this.money(p.profit, 'AED', 2)"/></span>
+                                    <span>Taken <t t-out="this.money(p.taken, 'AED', 2)"/></span>
+                                </span>
+                            </button>
+                            <p t-if="d.partners.length" class="o_mpt_key">The amount on the right is still to be paid. The bar shows how much of the profit is already taken.</p>
+                        </section>
+
+                        <section class="o_mpt_card">
+                            <div class="o_mpt_card_head">
+                                <h2>Loans not returned</h2>
+                                <button type="button" class="o_mpt_link" t-on-click="() => this.open('action_trade_loan')">All loans</button>
+                            </div>
+                            <p t-if="!d.loans.length" class="o_mpt_empty">No money is borrowed right now.</p>
+                            <button t-foreach="d.loans" t-as="l" t-key="l.id" type="button" class="o_mpt_item"
+                                    t-on-click="() => this.openRecord('x_trade_loan', l.id)">
+                                <span class="o_mpt_row">
+                                    <span class="o_mpt_name" t-out="l.lender"/>
+                                    <strong t-out="this.money(l.balance, l.currency, 2)"/>
+                                </span>
+                                <span class="o_mpt_row o_mpt_sub">
+                                    <span><t t-if="l.care_of">c/o <t t-out="l.care_of"/>, </t>borrowed <t t-out="l.date"/></span>
+                                    <span t-if="l.overdue" class="o_mpt_bad"><i class="oi" data-icon="error" aria-hidden="true"/> Was due <t t-out="l.due_date"/></span>
+                                    <span t-elif="l.due_date">Due <t t-out="l.due_date"/></span>
+                                </span>
+                            </button>
+                        </section>
+                    </div>
+
+                    <div class="o_mpt_col">
+                        <section class="o_mpt_card">
+                            <div class="o_mpt_card_head">
+                                <h2>Purchases and sales</h2>
+                                <button type="button" class="o_mpt_link" t-on-click="() => this.open('action_trade_deal')">All trades</button>
+                            </div>
+                            <dl class="o_mpt_figures">
+                                <div><dt>Purchases</dt><dd><t t-out="this.money(d.trades.purchase)"/></dd></div>
+                                <div><dt>Purchase expenses</dt><dd><t t-out="this.money(d.trades.purchase_cost)"/></dd></div>
+                                <div><dt>Sales</dt><dd><t t-out="this.money(d.trades.sale_inr, 'INR')"/><small t-if="d.trades.sale">about <t t-out="this.money(d.trades.sale)"/></small></dd></div>
+                                <div><dt>Sale expenses</dt><dd><t t-out="this.money(d.trades.sale_cost_inr, 'INR')"/><small t-if="d.trades.sale_cost">about <t t-out="this.money(d.trades.sale_cost)"/></small></dd></div>
+                                <div class="o_mpt_total"><dt>Total expenses</dt><dd><t t-if="d.trades.sale_cost">about </t><t t-out="this.money(d.trades.expense)"/></dd></div>
+                            </dl>
+                            <p t-if="d.trades.without_rate" class="o_mpt_key"><t t-out="d.trades.without_rate"/> sold trade(s) have no rate yet and are left out of the AED figures.</p>
+                        </section>
+
+                        <section class="o_mpt_card">
+                            <div class="o_mpt_card_head"><h2>Open trades</h2></div>
+                            <p t-if="!d.has_trades" class="o_mpt_empty">Your trades appear here with the next step for each one.</p>
+                            <p t-elif="!d.open_trades.length" class="o_mpt_empty">Every trade is closed.</p>
+                            <button t-foreach="d.open_trades.slice(0, 5)" t-as="t" t-key="t.id" type="button" class="o_mpt_item"
+                                    t-on-click="() => this.openRecord('x_trade_deal', t.id)">
+                                <span class="o_mpt_row">
+                                    <span class="o_mpt_name" t-out="t.title"/>
+                                    <span t-attf-class="o_mpt_stage o_mpt_stage_{{ t.stage }}" t-out="t.stage_label"/>
+                                </span>
+                                <span class="o_mpt_row o_mpt_sub">
+                                    <span>Next: <t t-out="t.next"/></span>
+                                    <span>Cost <t t-out="this.money(t.cost)"/></span>
+                                </span>
+                            </button>
+                            <button t-if="d.open_trades.length > 5" type="button" class="o_mpt_link o_mpt_more"
+                                    t-on-click="() => this.open('action_trade_deal', { search_default_open: 1 })">
+                                See all <t t-out="d.open_trades.length"/> open trades
+                            </button>
+                        </section>
+
+                        <section t-if="this.hasProfitMonths" class="o_mpt_card">
+                            <div class="o_mpt_card_head"><h2>Profit by purchase month</h2></div>
+                            <div class="o_mpt_chart" t-att-class="{ o_mpt_has_loss: this.chart.baseline &lt; 100 }">
+                                <div t-foreach="this.chart.bars" t-as="b" t-key="b.title" class="o_mpt_month"
+                                     t-attf-title="{{ b.title }}: {{ this.money(b.profit, 'AED', 2) }}, {{ b.count }} closed">
+                                    <div class="o_mpt_plot">
+                                        <span class="o_mpt_base" t-attf-style="top:{{ this.chart.baseline }}%"/>
+                                        <t t-if="b.count">
+                                            <span class="o_mpt_col_bar" t-att-class="{ o_mpt_loss: b.loss }" t-att-style="b.style"/>
+                                            <span class="o_mpt_col_val" t-att-style="b.labelStyle" t-out="b.short"/>
+                                        </t>
+                                    </div>
+                                    <span class="o_mpt_col_label" t-out="b.label"/>
+                                </div>
+                            </div>
+                            <p class="o_mpt_key">AED, closed trades of the last six months.</p>
+                        </section>
+                    </div>
+                </div>
+            </main>
+        </div>
+        </div>
+    </t>
+</templates>

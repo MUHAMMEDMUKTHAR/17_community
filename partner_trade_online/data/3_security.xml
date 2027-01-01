@@ -1,0 +1,149 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="privilege_trade" model="res.groups.privilege">
+        <field name="name">Partner Trade</field>
+    </record>
+    <record id="group_trade_viewer" model="res.groups">
+        <field name="name">Partner (view only)</field>
+        <field name="privilege_id" ref="privilege_trade"/>
+        <field name="implied_ids" eval="[(4, ref('base.group_user'))]"/>
+    </record>
+    <record id="group_trade_manager" model="res.groups">
+        <field name="name">Manager</field>
+        <field name="privilege_id" ref="privilege_trade"/>
+        <field name="implied_ids" eval="[(4, ref('group_trade_viewer'))]"/>
+        <field name="user_ids" eval="[(4, ref('base.user_root')), (4, ref('base.user_admin'))]"/>
+    </record>
+    <record id="access_x_trade_partner_viewer" model="ir.access">
+        <field name="name">x_trade_partner viewer</field>
+        <field name="model_id" ref="model_x_trade_partner"/>
+        <field name="group_id" ref="group_trade_viewer"/>
+        <field name="operation">r</field>
+    </record>
+    <record id="access_x_trade_partner_manager" model="ir.access">
+        <field name="name">x_trade_partner manager</field>
+        <field name="model_id" ref="model_x_trade_partner"/>
+        <field name="group_id" ref="group_trade_manager"/>
+        <field name="operation">crud</field>
+    </record>
+    <record id="access_x_trade_investment_viewer" model="ir.access">
+        <field name="name">x_trade_investment viewer</field>
+        <field name="model_id" ref="model_x_trade_investment"/>
+        <field name="group_id" ref="group_trade_viewer"/>
+        <field name="operation">r</field>
+    </record>
+    <record id="access_x_trade_investment_manager" model="ir.access">
+        <field name="name">x_trade_investment manager</field>
+        <field name="model_id" ref="model_x_trade_investment"/>
+        <field name="group_id" ref="group_trade_manager"/>
+        <field name="operation">crud</field>
+    </record>
+    <record id="access_x_trade_payout_viewer" model="ir.access">
+        <field name="name">x_trade_payout viewer</field>
+        <field name="model_id" ref="model_x_trade_payout"/>
+        <field name="group_id" ref="group_trade_viewer"/>
+        <field name="operation">r</field>
+    </record>
+    <record id="access_x_trade_payout_manager" model="ir.access">
+        <field name="name">x_trade_payout manager</field>
+        <field name="model_id" ref="model_x_trade_payout"/>
+        <field name="group_id" ref="group_trade_manager"/>
+        <field name="operation">crud</field>
+    </record>
+    <record id="access_x_trade_deal_viewer" model="ir.access">
+        <field name="name">x_trade_deal viewer</field>
+        <field name="model_id" ref="model_x_trade_deal"/>
+        <field name="group_id" ref="group_trade_viewer"/>
+        <field name="operation">r</field>
+    </record>
+    <record id="access_x_trade_deal_manager" model="ir.access">
+        <field name="name">x_trade_deal manager</field>
+        <field name="model_id" ref="model_x_trade_deal"/>
+        <field name="group_id" ref="group_trade_manager"/>
+        <field name="operation">crud</field>
+    </record>
+    <record id="access_x_trade_line_viewer" model="ir.access">
+        <field name="name">x_trade_line viewer</field>
+        <field name="model_id" ref="model_x_trade_line"/>
+        <field name="group_id" ref="group_trade_viewer"/>
+        <field name="operation">r</field>
+    </record>
+    <record id="access_x_trade_line_manager" model="ir.access">
+        <field name="name">x_trade_line manager</field>
+        <field name="model_id" ref="model_x_trade_line"/>
+        <field name="group_id" ref="group_trade_manager"/>
+        <field name="operation">crud</field>
+    </record>
+    <record id="access_x_trade_conversion_viewer" model="ir.access">
+        <field name="name">x_trade_conversion viewer</field>
+        <field name="model_id" ref="model_x_trade_conversion"/>
+        <field name="group_id" ref="group_trade_viewer"/>
+        <field name="operation">r</field>
+    </record>
+    <record id="access_x_trade_conversion_manager" model="ir.access">
+        <field name="name">x_trade_conversion manager</field>
+        <field name="model_id" ref="model_x_trade_conversion"/>
+        <field name="group_id" ref="group_trade_manager"/>
+        <field name="operation">crud</field>
+    </record>
+    <record id="access_x_trade_share_viewer" model="ir.access">
+        <field name="name">x_trade_share viewer</field>
+        <field name="model_id" ref="model_x_trade_share"/>
+        <field name="group_id" ref="group_trade_viewer"/>
+        <field name="operation">r</field>
+    </record>
+    <record id="access_x_trade_share_manager" model="ir.access">
+        <field name="name">x_trade_share manager</field>
+        <field name="model_id" ref="model_x_trade_share"/>
+        <field name="group_id" ref="group_trade_manager"/>
+        <field name="operation">crud</field>
+    </record>
+    <record id="access_x_trade_loan_viewer" model="ir.access">
+        <field name="name">x_trade_loan viewer</field>
+        <field name="model_id" ref="model_x_trade_loan"/>
+        <field name="group_id" ref="group_trade_viewer"/>
+        <field name="operation">r</field>
+    </record>
+    <record id="access_x_trade_loan_manager" model="ir.access">
+        <field name="name">x_trade_loan manager</field>
+        <field name="model_id" ref="model_x_trade_loan"/>
+        <field name="group_id" ref="group_trade_manager"/>
+        <field name="operation">crud</field>
+    </record>
+    <record id="access_x_trade_loan_repayment_viewer" model="ir.access">
+        <field name="name">x_trade_loan_repayment viewer</field>
+        <field name="model_id" ref="model_x_trade_loan_repayment"/>
+        <field name="group_id" ref="group_trade_viewer"/>
+        <field name="operation">r</field>
+    </record>
+    <record id="access_x_trade_loan_repayment_manager" model="ir.access">
+        <field name="name">x_trade_loan_repayment manager</field>
+        <field name="model_id" ref="model_x_trade_loan_repayment"/>
+        <field name="group_id" ref="group_trade_manager"/>
+        <field name="operation">crud</field>
+    </record>
+    <function model="res.currency" name="write">
+        <value eval="[ref('base.AED'), ref('base.INR')]"/>
+        <value eval="{'active': True}"/>
+    </function>
+    <function model="res.currency" name="write">
+        <value eval="[ref('base.AED')]"/>
+        <value eval="{'symbol': 'AED', 'position': 'before'}"/>
+    </function>
+    <data noupdate="1">
+        <record id="seq_trade_deal" model="ir.sequence">
+            <field name="name">Trade</field>
+            <field name="code">x_trade_deal</field>
+            <field name="prefix">TRD/%(year)s/</field>
+            <field name="padding">4</field>
+            <field name="company_id" eval="False"/>
+        </record>
+        <record id="seq_trade_loan" model="ir.sequence">
+            <field name="name">Trade Loan</field>
+            <field name="code">x_trade_loan</field>
+            <field name="prefix">LOAN/%(year)s/</field>
+            <field name="padding">4</field>
+            <field name="company_id" eval="False"/>
+        </record>
+    </data>
+</odoo>

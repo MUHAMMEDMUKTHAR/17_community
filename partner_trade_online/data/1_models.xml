@@ -1,0 +1,44 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="model_x_trade_partner" model="ir.model">
+        <field name="name">Business Partner</field>
+        <field name="model">x_trade_partner</field>
+        <field name="is_mail_thread" eval="True"/>
+    </record>
+    <record id="model_x_trade_investment" model="ir.model">
+        <field name="name">Partner Investment</field>
+        <field name="model">x_trade_investment</field>
+    </record>
+    <record id="model_x_trade_payout" model="ir.model">
+        <field name="name">Profit Withdrawal</field>
+        <field name="model">x_trade_payout</field>
+    </record>
+    <record id="model_x_trade_deal" model="ir.model">
+        <field name="name">Trade</field>
+        <field name="model">x_trade_deal</field>
+        <field name="is_mail_thread" eval="True"/>
+        <field name="is_mail_activity" eval="True"/>
+    </record>
+    <record id="model_x_trade_line" model="ir.model">
+        <field name="name">Trade Purchase, Sale or Expense</field>
+        <field name="model">x_trade_line</field>
+    </record>
+    <record id="model_x_trade_conversion" model="ir.model">
+        <field name="name">INR to AED Conversion</field>
+        <field name="model">x_trade_conversion</field>
+    </record>
+    <record id="model_x_trade_share" model="ir.model">
+        <field name="name">Partner Profit Share</field>
+        <field name="model">x_trade_share</field>
+    </record>
+    <record id="model_x_trade_loan" model="ir.model">
+        <field name="name">Loan</field>
+        <field name="model">x_trade_loan</field>
+        <field name="is_mail_thread" eval="True"/>
+        <field name="is_mail_activity" eval="True"/>
+    </record>
+    <record id="model_x_trade_loan_repayment" model="ir.model">
+        <field name="name">Loan Repayment</field>
+        <field name="model">x_trade_loan_repayment</field>
+    </record>
+</odoo>
